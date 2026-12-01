@@ -552,9 +552,10 @@ tbody td:first-child {
       tied to any visitor.
     </p>
     <p>
-      <b>Project labels.</b> To label projects we send public repository text (README and package
-      metadata) to Anthropic, which processes it on our behalf; we don't send personal data beyond
-      what the repository itself publishes.
+      <b>Project labels.</b> To classify a project's kind and category we send public package text
+      (the README and metadata npm or PyPI serves, and the repository's GitHub topics) to
+      Anthropic's Claude models; we send no account data, and we store only the resulting label
+      and a hash of the text read.
     </p>
     <p class="basis">
       <b>Lawful basis:</b> legitimate interests (Article 6(1)(f)) &mdash; showing how actively
@@ -643,7 +644,7 @@ tbody td:first-child {
           </tr>
           <tr>
             <td>Anthropic</td>
-            <td>Its Claude API labels projects from public repository text, as described in section 2. <strong>This is processed in the United States</strong>; see section 6.</td>
+            <td>Its Claude API labels projects from public package text, as described in section 2. <strong>This is processed in the United States</strong>; see section 6.</td>
           </tr>
           <tr>
             <td>GitHub</td>
@@ -677,7 +678,7 @@ tbody td:first-child {
       the sending of the email itself happens from Ireland. Resend is certified under the
       EU&ndash;US Data Privacy Framework, including its UK Extension, and that transfer is
       covered by it, with Standard Contractual Clauses as well. Anthropic, which labels projects
-      from public repository text, processes it in the United States, under Anthropic's commercial
+      from public package text, processes it in the United States, under Anthropic's commercial
       terms, which include a data processing addendum with Standard Contractual Clauses. We would rather tell you that than claim a clean European
       boundary that does not exist.
     </p>
@@ -710,8 +711,8 @@ tbody td:first-child {
             <td>Retained by PostHog under its own retention schedule. We keep no separate copy.</td>
           </tr>
           <tr>
-            <td>Repository text sent for project labels (Anthropic)</td>
-            <td>Anthropic deletes what we send, and its answers, within 30 days, except content flagged under its usage policy (kept up to 2 years) or under a legal hold. We do not log what we send or what comes back.</td>
+            <td>Package text sent for project labels (Anthropic)</td>
+            <td>Anthropic deletes what we send, and its answers, within 30 days, except content flagged under its usage policy (kept up to 2 years) or under a legal hold. We do not log what we send or what comes back beyond the label and the hash.</td>
           </tr>
           <tr>
             <td>Catalog data about packages and repositories</td>
