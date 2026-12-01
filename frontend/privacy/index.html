@@ -642,6 +642,10 @@ tbody td:first-child {
             <td>Sends our email, and stores the waitlist addresses described in section 2.1. <strong>Your data is stored in the United States</strong>; the transfer is covered by the EU&ndash;US Data Privacy Framework, with Standard Contractual Clauses as well, as described in section 6.</td>
           </tr>
           <tr>
+            <td>Anthropic</td>
+            <td>Its Claude API labels projects from public repository text, as described in section 2. <strong>This is processed in the United States</strong>; see section 6.</td>
+          </tr>
+          <tr>
             <td>GitHub</td>
             <td>Hosts this site's files and serves them.</td>
           </tr>
@@ -672,7 +676,9 @@ tbody td:first-child {
       Resend, stores all of its data, including waitlist addresses, in the United States; only
       the sending of the email itself happens from Ireland. Resend is certified under the
       EU&ndash;US Data Privacy Framework, including its UK Extension, and that transfer is
-      covered by it, with Standard Contractual Clauses as well. We would rather tell you that than claim a clean European
+      covered by it, with Standard Contractual Clauses as well. Anthropic, which labels projects
+      from public repository text, processes it in the United States, under Anthropic's data
+      processing addendum with Standard Contractual Clauses. We would rather tell you that than claim a clean European
       boundary that does not exist.
     </p>
 
@@ -702,6 +708,10 @@ tbody td:first-child {
           <tr>
             <td>MCP server usage counts, pipeline statistics and <code>get_more_tools</code> descriptions (PostHog)</td>
             <td>Retained by PostHog under its own retention schedule. We keep no separate copy.</td>
+          </tr>
+          <tr>
+            <td>Repository text sent for project labels (Anthropic)</td>
+            <td>Anthropic deletes what we send, and its answers, within 30 days, except content flagged under its usage policy (kept up to 2 years) or under a legal hold. We do not log what we send or what comes back.</td>
           </tr>
           <tr>
             <td>Catalog data about packages and repositories</td>
