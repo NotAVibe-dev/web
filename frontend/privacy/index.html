@@ -337,7 +337,7 @@ tbody td:first-child {
 
   <article>
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated: 15 November 2026</p>
+    <p class="updated">Last updated: 9 December 2026</p>
 
     <p class="intro">
       This policy explains what personal data notavibe handles when you visit
@@ -647,6 +647,14 @@ tbody td:first-child {
             <td>Its Claude API labels projects from public package text, as described in section 2. <strong>This is processed in the United States</strong>; see section 6.</td>
           </tr>
           <tr>
+            <td>Oracle</td>
+            <td>Hosts our application and its database, which holds the catalog data described in section 2.7, on Oracle Cloud Infrastructure. <strong>Your data is stored in the European Union</strong> (Frankfurt, Germany); Oracle is a US company, so its own staff may access it in support of the service, which is covered by our agreement with them and the safeguards in section 6.</td>
+          </tr>
+          <tr>
+            <td>Google Cloud</td>
+            <td>Keeps the backups of that database and an internal copy of catalog data we use for quality checks, both <strong>stored in the European Union</strong> (Belgium), and our application's logs.</td>
+          </tr>
+          <tr>
             <td>GitHub</td>
             <td>Hosts this site's files and serves them.</td>
           </tr>
@@ -679,8 +687,13 @@ tbody td:first-child {
       EU&ndash;US Data Privacy Framework, including its UK Extension, and that transfer is
       covered by it, with Standard Contractual Clauses as well. Anthropic, which labels projects
       from public package text, processes it in the United States, under Anthropic's commercial
-      terms, which include a data processing addendum with Standard Contractual Clauses. We would rather tell you that than claim a clean European
-      boundary that does not exist.
+      terms, which include a data processing addendum with Standard Contractual Clauses. Our
+      application and its database run on Oracle's servers in Frankfurt, and the backups and the
+      internal copy are kept by Google Cloud in Belgium. Both are US companies, so their staff may
+      reach the data from outside the EU in support of the service: Oracle under its binding
+      corporate rules for processors and Standard Contractual Clauses, Google under Standard
+      Contractual Clauses. Our application's logs are not tied to an EU region. We would rather
+      tell you that than claim a clean European boundary that does not exist.
     </p>
 
     <h2 id="retention"><span class="num">7.</span>How long we keep it</h2>
@@ -717,6 +730,10 @@ tbody td:first-child {
           <tr>
             <td>Catalog data about packages and repositories</td>
             <td>Package records we are still checking, or that did not qualify, are deleted 13 months after we last saw them or last changed their status. Records behind a live project page are kept while the page exists. Packages held back for a malware report or a conflicting-provenance check are kept while that applies, then 13 months. Go module data is deleted 30 days after the module leaves the catalog and no project page lists it. Our crates.io data about a package is deleted at the next daily dump after it leaves the dump. Records of packages we could not read are deleted 13 months after the last failed read. Our record of why each decision was made keeps package and module names (a Go module path includes an account name) with no time limit; if you ask, we remove yours from it. If you ask us to remove something, we keep a record of that request so it stays out.</td>
+          </tr>
+          <tr>
+            <td>Backups of our database (Google Cloud)</td>
+            <td>Backups are kept for 15 days and the separate copies we keep to restore the database for 30 days; after that, either can still be recovered for a further 15 days. Copies made only to move the database are deleted after 7 days.</td>
           </tr>
           <tr>
             <td>Analytics cookie</td>
