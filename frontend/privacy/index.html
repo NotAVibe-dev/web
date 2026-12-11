@@ -648,11 +648,11 @@ tbody td:first-child {
           </tr>
           <tr>
             <td>Oracle</td>
-            <td>Hosts our application and its database, which holds the catalog data described in section 2.7, on Oracle Cloud Infrastructure. <strong>Your data is stored in the European Union</strong> (Frankfurt, Germany); Oracle is a US company, so its own staff may access it in support of the service, which is covered by our agreement with them and the safeguards in section 6.</td>
+            <td>Hosts our application and its database, which holds the catalog data described in section 2.7, and keeps our application's logs, on Oracle Cloud Infrastructure. <strong>Your data is stored in the European Union</strong> (Frankfurt, Germany); Oracle is a US company, so its own staff may access it in support of the service, which is covered by our agreement with them and the safeguards in section 6.</td>
           </tr>
           <tr>
             <td>Google Cloud</td>
-            <td>Keeps the backups of that database and an internal copy of catalog data we use for quality checks, both <strong>stored in the European Union</strong> (Belgium), and our application's logs.</td>
+            <td>Keeps the backups of that database and an internal copy of catalog data we use for quality checks, both <strong>stored in the European Union</strong> (Belgium).</td>
           </tr>
           <tr>
             <td>GitHub</td>
@@ -688,12 +688,11 @@ tbody td:first-child {
       covered by it, with Standard Contractual Clauses as well. Anthropic, which labels projects
       from public package text, processes it in the United States, under Anthropic's commercial
       terms, which include a data processing addendum with Standard Contractual Clauses. Our
-      application and its database run on Oracle's servers in Frankfurt, and the backups and the
+      application, its database and its logs are on Oracle's servers in Frankfurt, and the backups and the
       internal copy are kept by Google Cloud in Belgium. Both are US companies, so their staff may
       reach the data from outside the EU in support of the service: Oracle under its binding
       corporate rules for processors and Standard Contractual Clauses, Google under Standard
-      Contractual Clauses. Our application's logs are not tied to an EU region. We would rather
-      tell you that than claim a clean European boundary that does not exist.
+      Contractual Clauses.
     </p>
 
     <h2 id="retention"><span class="num">7.</span>How long we keep it</h2>
@@ -710,6 +709,10 @@ tbody td:first-child {
           <tr>
             <td>Request logs</td>
             <td>Retained by our content delivery network under its own retention schedule. We keep no separate copy and build no history of your visits.</td>
+          </tr>
+          <tr>
+            <td>Our application's logs</td>
+            <td>Kept for 30 days on Oracle Cloud Infrastructure in Frankfurt, then deleted.</td>
           </tr>
           <tr>
             <td>Website analytics (Cloudflare)</td>
