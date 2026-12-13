@@ -235,8 +235,10 @@ tbody td:first-child {
     transition: color 150ms ease, border-color 150ms ease;
   }
   .toc a:hover { color: var(--volt-text-200); border-left-color: var(--volt-border-hover); }
+  /* Text in emerald-deep, the link colour that passes 4.5:1 in the light theme; the
+     marker bar keeps the bright emerald. Both tokens are the same green in dark. */
   .toc a[aria-current="true"] {
-    color: var(--volt-emerald); border-left-color: var(--volt-emerald);
+    color: var(--volt-emerald-deep); border-left-color: var(--volt-emerald);
   }
 }
 
