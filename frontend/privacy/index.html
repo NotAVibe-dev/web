@@ -393,27 +393,14 @@ tbody td:first-child {
 
     <h3>2.3 Website analytics</h3>
     <p>
-      We use <strong>Cloudflare Web Analytics</strong> to see how many people visit and which
-      pages they read. It is <strong>cookieless</strong>: it stores nothing on your device, it does
-      not fingerprint you, it does not follow you between websites, and it does not build a
-      profile of you. It reports page views, referring sites, and coarse technical details such
-      as browser, operating system and country, together with page performance measurements.
-    </p>
-    <p>
-      It works through a small script that Cloudflare adds to our pages at its edge, served from
-      <code>static.cloudflareinsights.com</code>. There is no advertising network involved and no
-      data broker; the measurements are visible only to us.
-    </p>
-    <p class="basis">
-      <b>Lawful basis:</b> legitimate interests (Article 6(1)(f)) — understanding whether the
-      site is read and whether it performs.
+      We don't use Cloudflare Web Analytics.
     </p>
 
     <h3>2.4 Product analytics &mdash; only if you accept</h3>
     <p>
-      We also use <strong>PostHog</strong> to understand how the site is actually used: which
+      We use <strong>PostHog</strong> to understand how the site is actually used: which
       pages lead to which, where people stop reading, and whether someone who arrives from a
-      link comes back later. Unlike the measurement in 2.3, this one can involve storing
+      link comes back later. This can involve storing
       something on your device, so <strong>we ask first</strong>. Nothing is stored and nothing
       is sent until you have chosen.
     </p>
@@ -618,7 +605,7 @@ tbody td:first-child {
         <tbody>
           <tr>
             <td>Cloudflare</td>
-            <td>DNS, content delivery, security, and the cookieless website analytics described in section 2.3. This site is served through Cloudflare's edge network, which transiently processes connection data — including your IP address — to deliver and protect it. Cloudflare Turnstile also checks the waitlist form for bots, as described in section 2.1.</td>
+            <td>DNS, content delivery and security. This site is served through Cloudflare's edge network, which transiently processes connection data — including your IP address — to deliver and protect it. Cloudflare Turnstile also checks the waitlist form for bots, as described in section 2.1.</td>
           </tr>
           <tr>
             <td>PostHog</td>
@@ -699,10 +686,6 @@ tbody td:first-child {
           <tr>
             <td>Our application's logs</td>
             <td>Kept for 30 days on Oracle Cloud Infrastructure in Frankfurt, then deleted.</td>
-          </tr>
-          <tr>
-            <td>Website analytics (Cloudflare)</td>
-            <td>Retained by Cloudflare under its own retention schedule, as aggregate counts rather than records about individuals. We keep no separate copy.</td>
           </tr>
           <tr>
             <td>Product analytics (PostHog)</td>
