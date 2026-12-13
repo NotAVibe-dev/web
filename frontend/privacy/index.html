@@ -364,7 +364,8 @@ tbody td:first-child {
     <h3>2.1 Waitlist sign-ups</h3>
     <p>
       If you give us your email address to be told when notavibe launches, we store that address
-      and nothing else alongside it. It is stored with <strong>Resend</strong>, the provider that
+      and nothing else alongside it, apart from the date and time Resend records when it is
+      added. It is stored with <strong>Resend</strong>, the provider that
       sends our email, which keeps it in the United States. That transfer is covered by the
       EU&ndash;US Data Privacy Framework, with Standard Contractual Clauses as well (see
       section 6). We use it for that one announcement. We do
@@ -704,8 +705,12 @@ tbody td:first-child {
             <td>Package records we are still checking, or that did not qualify, are deleted 13 months after we last saw them or last changed their status. Records behind a live project page are kept while the page exists. Packages held back for a malware report or a conflicting-provenance check are kept while that applies, then 13 months. Go module data is deleted 30 days after the module leaves the catalog and no project page lists it. Our crates.io data about a package is deleted at the next daily dump after it leaves the dump. Records of packages we could not read are deleted 13 months after the last failed read. Our record of why each decision was made keeps package and module names (a Go module path includes an account name) with no time limit; if you ask, we remove yours from it. If you ask us to remove something, we keep a record of that request so it stays out.</td>
           </tr>
           <tr>
+            <td>Internal copy of catalog data for quality checks (Google Cloud)</td>
+            <td>Rewritten every hour and fully every night, so a record we delete or remove leaves it within a day. Google keeps earlier versions recoverable for up to 9 more days (48 hours, then a 7-day fail-safe), and we cannot shorten that.</td>
+          </tr>
+          <tr>
             <td>Backups of our database (Google Cloud)</td>
-            <td>Backups are kept for 15 days and the separate copies we keep to restore the database for 30 days; after that, either can still be recovered for a further 15 days. Copies made only to move the database are deleted after 7 days.</td>
+            <td>Backups are kept for 15 days and the separate copies we keep to restore the database for 30 days; after that, either can still be recovered for a further 15 days.</td>
           </tr>
           <tr>
             <td>Analytics cookie</td>
