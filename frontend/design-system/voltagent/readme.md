@@ -103,11 +103,11 @@ Emoji are never used as icons. Unicode is used as an icon only for `·`, `+`, `�
 
 ## Fonts — substitution notice
 
-Both faces are the real ones and both are free: **Inter** and **IBM Plex Mono**, loaded from Google Fonts exactly as `website/src/css/font.css` does. Nothing was substituted.
+Both faces are the real ones and both are free: **Inter** and **IBM Plex Mono**, self-hosted from `/fonts` (latin subset woff2, OFL licences beside them) and declared in `tokens/fonts.css`. Nothing was substituted.
 
 Two caveats worth your attention:
 1. `DESIGN.md` documents the mono as **SF Mono**, while the shipped Tailwind config sets `fontFamily.sans` and `fontFamily.heading` to **IBM Plex Mono** and `layout.css` sets `body` to **Inter**. This system follows the shipped code: Inter for narrative, IBM Plex Mono for code and numbers. The hero's command chip uses the platform `monospace` stack, as upstream does.
-2. Because the fonts come from Google Fonts via `@import`, there are no local `@font-face` rules or font binaries in this project. **If you have self-hosted Inter / IBM Plex Mono woff2 files, send them over** and I'll swap the `@import` for real `@font-face` declarations.
+2. Only the weights the pages use are shipped: Inter as one variable file over 400–800, IBM Plex Mono at 400, 500 and 600. A new weight needs its file added to `/fonts` and an `@font-face` in `tokens/fonts.css`.
 
 ---
 
