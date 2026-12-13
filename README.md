@@ -31,6 +31,38 @@ chrome (the PrototypeBar and the `Simulate:` toggles). That is deliberate; appen
 `?dev` to force it, or serve it under any non-localhost host to see it as a visitor
 would.
 
+## Check before merging
+
+Every change to `frontend/` runs the local check suite before it is merged. It runs on
+your machine, not in CI, so it costs no Actions minutes:
+
+```bash
+npm install                      # once: axe-core, playwright-core, vnu-jar (pinned)
+fnm exec --using=22 npm run check
+```
+
+`bin/check.mjs` serves `frontend/` on a random `127.0.0.1` port for the length of the
+run and fails (exit 1) on any of:
+
+- **links**: a local `href`/`src` that doesn't resolve to a file, or an `#anchor` with no
+  matching `id`.
+- **nu**: a W3C Nu HTML checker error on home, privacy or brand. It uses `vnu.jar` from
+  `node_modules`, run by your `java` when it is 17 or newer, otherwise in a Java 17
+  Docker container, otherwise by posting the pages to the public checker
+  (validator.w3.org/nu; the pages are public). It skips, with a warning, only when all
+  three are unavailable.
+- **csp**: a `securitypolicyviolation` while each page loads under the site's
+  Content-Security-Policy, enforced, in both themes, with the consent banner accepted
+  and the waitlist field focused (so PostHog and Turnstile load). The policy is read from
+  `../infra/app-proxy/src/index.mjs` (`SITE_CSP`), the Worker that sends it on
+  notavibe.dev; set `INFRA_DIR` if infra is checked out elsewhere.
+- **hosts**: a request to a third-party host outside the allowed list (Turnstile and
+  PostHog), or any font loaded from another site.
+- **axe**: a WCAG 2 A/AA violation from axe-core, in both themes.
+
+It drives your installed Google Chrome (`CHECK_CHANNEL=chromium` for Playwright's own
+build). PostHog's ingestion host is stubbed, so a run never sends analytics.
+
 ## Structure
 
 ```

@@ -1,0 +1,13 @@
+{
+  "name": "notavibe-web-checks",
+  "private": true,
+  "description": "Local pre-merge checks for frontend/ (bin/check.mjs). Nothing here ships; the site has no build step.",
+  "scripts": {
+    "check": "node bin/check.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright-core": "1.66.0",
+    "vnu-jar": "26.12.12"
+  }
+}
