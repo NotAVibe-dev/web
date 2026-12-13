@@ -359,8 +359,10 @@ tbody td:first-child {
 
     <h2 id="what-we-collect"><span class="num">2.</span>What we collect, and why</h2>
     <p>
-      Six things. The first five happen while you are on this site; the last when an app calls
-      our MCP server. Each is listed with the lawful basis we rely on for it.
+      What happens while you are on this site (2.1 to 2.5), when an app calls our MCP server
+      (2.6), the public data the catalog is built from (2.7), and requests to correct or remove a
+      project page (2.8). Each one that involves personal data is listed with the lawful basis we
+      rely on for it.
     </p>
 
     <h3>2.1 Waitlist sign-ups</h3>
@@ -555,15 +557,23 @@ tbody td:first-child {
       is open. The form sends nothing to our analytics.
     </p>
     <p>
-      We delete the address 7 days after the request is resolved, whatever the outcome, and in
-      any case 90 days after you sent it, even if the request is still open. If we email you to
-      acknowledge the request, our record of that email, which includes your address, is deleted
-      7 days after it is sent.
+      When a staff member rules on your request, we may send you one acknowledgement email to
+      that address. We delete the address 7 days after the request is ruled on, whatever the
+      outcome, and in any case 90 days after you sent it, even if the request is still open. Our
+      record of the acknowledgement email, which includes your address, is deleted 7 days after
+      it is sent. The address is kept in our application's database on Oracle Cloud
+      Infrastructure in Frankfurt.
     </p>
     <p>
       If we accept a request to remove something, we keep a keyed fingerprint of the address
       (an HMAC-SHA256 value) instead of the address itself, for as long as the removal stands. Its
       only use is to check that a later request to undo the removal comes from the same address.
+    </p>
+    <p class="basis">
+      <b>Lawful basis:</b> for a removal you ask for on objection or erasure grounds, legal
+      obligation (Article 6(1)(c)): we are handling your rights under Articles 17 and 21. For a
+      correction, or a request to undo a removal, legitimate interests (Article 6(1)(f)) &mdash;
+      keeping the catalog accurate.
     </p>
 
     <h2 id="what-we-do-not"><span class="num">3.</span>What we do not collect</h2>
@@ -649,7 +659,7 @@ tbody td:first-child {
           </tr>
           <tr>
             <td>Oracle</td>
-            <td>Hosts our application and its database, which holds the catalog data described in section 2.7, and keeps our application's logs, on Oracle Cloud Infrastructure. <strong>Your data is stored in the European Union</strong> (Frankfurt, Germany); Oracle is a US company, so its own staff may access it in support of the service, which is covered by our agreement with them and the safeguards in section 6.</td>
+            <td>Hosts our application and its database, which holds the catalog data described in section 2.7 and the correction and removal requests described in section 2.8, and keeps our application's logs, on Oracle Cloud Infrastructure. <strong>Your data is stored in the European Union</strong> (Frankfurt, Germany); Oracle is a US company, so its own staff may access it in support of the service, which is covered by our agreement with them and the safeguards in section 6.</td>
           </tr>
           <tr>
             <td>Google Cloud</td>
@@ -736,7 +746,7 @@ tbody td:first-child {
           </tr>
           <tr>
             <td>Contact address on a correction or removal request</td>
-            <td>Deleted 7 days after the request is resolved, and no later than 90 days after it was sent, even if it is still open.</td>
+            <td>Deleted 7 days after our staff rule on the request, whatever the outcome, and no later than 90 days after it was sent, even if it is still open.</td>
           </tr>
           <tr>
             <td>Fingerprint of the address on an accepted removal request</td>
