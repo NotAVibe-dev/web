@@ -6,7 +6,7 @@
 // Serves frontend/ from an in-process HTTP server on a random 127.0.0.1 port for the
 // length of the run, then checks home, privacy and brand:
 //   1. links  every local href/src resolves to a file, and every #anchor to an id
-//   2. nu     the W3C Nu HTML checker (vnu.jar from node_modules; local Java 17+, else Docker)
+//   2. nu     the W3C Nu HTML checker (vnu.jar: local Java 17+, else Docker, else the public checker)
 //   3. csp    each page loads with the site CSP enforced, in both themes, with consent
 //             accepted and the waitlist field focused, and no securitypolicyviolation fires
 //   4. hosts  every third-party request goes to an allowed host, and no font is off-site
@@ -36,6 +36,7 @@ const INFRA_DIR = process.env.INFRA_DIR || path.resolve(ROOT, "../infra");
 const CSP_SOURCE = path.join(INFRA_DIR, "app-proxy/src/index.mjs");
 // Docker Hub's official image via its ECR Public mirror; only used when the local java is older than 17.
 const NU_JAVA_IMAGE = "public.ecr.aws/docker/library/eclipse-temurin:17-jre";
+const NU_PUBLIC = "https://validator.w3.org/nu/?out=json";
 
 // Third-party hosts a page may contact. Anything else fails the hosts check.
 const ALLOWED_HOSTS = [
@@ -95,30 +96,52 @@ function checkLinks() {
 }
 
 // ── 2. nu ──────────────────────────────────────────────────────────────────
-function checkNu() {
+// vnu.jar needs Java 17+. In order: the local java if it is 17 or newer; the same jar in a
+// Java 17 container (pull capped at 2 minutes); the public checker, which only ever sees
+// these public pages. Skips with a warning only if the public checker is unreachable too.
+async function checkNu() {
   const jar = path.join(ROOT, "node_modules/vnu-jar/build/dist/vnu.jar");
   const files = Object.values(PAGES).map((f) => path.join(FRONT, f));
-  // vnu.jar needs Java 17+. Use the local java when it is new enough, otherwise run the same
-  // jar in a Java 17 container. vnu writes its JSON report to stderr.
   const vnuArgs = ["--format", "json", "--exit-zero-always"];
-  const javaVersion = spawnSync("java", ["-version"], { encoding: "utf8" });
-  const major = Number((/version "(\d+)/.exec(javaVersion.stderr || "") || [])[1] || 0);
-  const run = major >= 17
-    ? spawnSync("java", ["-jar", jar, ...vnuArgs, ...files], { encoding: "utf8" })
-    : spawnSync("docker", ["run", "--rm", "-v", `${ROOT}:/w:ro`, NU_JAVA_IMAGE, "java", "-jar", "/w/node_modules/vnu-jar/build/dist/vnu.jar",
-        ...vnuArgs, ...files.map((f) => "/w/" + path.relative(ROOT, f))], { encoding: "utf8" });
-  if (run.error || !run.stderr.trim().startsWith("{")) {
-    throw new Error(`Nu checker did not run (needs Java 17+ or Docker): ${run.error?.message || run.stderr.slice(0, 300)}`);
+  const report = (run) => (!run.error && run.stderr?.trim().startsWith("{") ? JSON.parse(run.stderr) : null);
+  let messages = null, via = "";
+
+  const major = Number((/version "(\d+)/.exec(spawnSync("java", ["-version"], { encoding: "utf8" }).stderr || "") || [])[1] || 0);
+  if (major >= 17) {
+    const r = report(spawnSync("java", ["-jar", jar, ...vnuArgs, ...files], { encoding: "utf8" }));
+    if (r) { messages = r.messages; via = "local java"; }
   }
-  const report = JSON.parse(run.stderr);
+  if (!messages && spawnSync("docker", ["info"], { stdio: "ignore", timeout: 15000 }).status === 0) {
+    const have = spawnSync("docker", ["image", "inspect", NU_JAVA_IMAGE], { stdio: "ignore" }).status === 0
+      || spawnSync("docker", ["pull", "-q", NU_JAVA_IMAGE], { stdio: "ignore", timeout: 120000 }).status === 0;
+    if (have) {
+      const r = report(spawnSync("docker", ["run", "--rm", "-v", `${ROOT}:/w:ro`, NU_JAVA_IMAGE, "java", "-jar",
+        "/w/node_modules/vnu-jar/build/dist/vnu.jar", ...vnuArgs, ...files.map((f) => "/w/" + path.relative(ROOT, f))], { encoding: "utf8" }));
+      if (r) { messages = r.messages.map((m) => ({ ...m, url: m.url.replace(/^file:\/w\//, "file:" + ROOT + "/") })); via = "docker"; }
+    }
+  }
+  if (!messages) {
+    messages = [];
+    for (const f of files) {
+      try {
+        const res = await fetch(NU_PUBLIC, { method: "POST", headers: { "content-type": "text/html; charset=utf-8", "user-agent": "notavibe-web-check/1 (+https://notavibe.dev)" },
+          body: fs.readFileSync(f), signal: AbortSignal.timeout(30000) });
+        const r = await res.json();
+        messages.push(...r.messages.map((m) => ({ ...m, url: "file:" + f })));
+      } catch (e) {
+        log(`nu     WARNING: SKIPPED, no Java 17, no Docker image and the public checker is unreachable (${e.message}). Run it before merging.`);
+        return;
+      }
+    }
+    via = "public checker";
+  }
   let errors = 0;
-  for (const m of report.messages) {
-    const file = m.url.replace(/^file:/, "").replace(/^\/w\//, ROOT + "/");
-    const where = `${path.relative(FRONT, file)}:${m.lastLine}`;
+  for (const m of messages) {
+    const where = `${path.relative(FRONT, m.url.replace(/^file:/, ""))}:${m.lastLine}`;
     if (m.type === "error") { errors++; fail("nu", `${where} ${m.message}`); }
     else if (m.subType === "warning") log(`nu     warning ${where} ${m.message}`);
   }
-  log(`nu     ${files.length} pages, ${errors} errors`);
+  log(`nu     ${files.length} pages via ${via}, ${errors} errors`);
 }
 
 // ── server ─────────────────────────────────────────────────────────────────
@@ -201,8 +224,7 @@ async function checkPages(origin) {
 const csp = siteCsp();
 log(`csp    from ${path.relative(ROOT, CSP_SOURCE)}`);
 checkLinks();
-if (process.env.CHECK_SKIP_NU === "1") log("nu     SKIPPED (CHECK_SKIP_NU=1): run it before merging");
-else checkNu();
+await checkNu();
 const server = await serve(csp);
 try {
   await checkPages(`http://127.0.0.1:${server.address().port}`);

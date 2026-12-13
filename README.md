@@ -47,8 +47,10 @@ run and fails (exit 1) on any of:
 - **links**: a local `href`/`src` that doesn't resolve to a file, or an `#anchor` with no
   matching `id`.
 - **nu**: a W3C Nu HTML checker error on home, privacy or brand. It uses `vnu.jar` from
-  `node_modules`, run by your `java` when it is 17 or newer and otherwise in a Java 17
-  Docker container.
+  `node_modules`, run by your `java` when it is 17 or newer, otherwise in a Java 17
+  Docker container, otherwise by posting the pages to the public checker
+  (validator.w3.org/nu; the pages are public). It skips, with a warning, only when all
+  three are unavailable.
 - **csp**: a `securitypolicyviolation` while each page loads under the site's
   Content-Security-Policy, enforced, in both themes, with the consent banner accepted
   and the waitlist field focused (so PostHog and Turnstile load). The policy is read from
@@ -60,8 +62,6 @@ run and fails (exit 1) on any of:
 
 It drives your installed Google Chrome (`CHECK_CHANNEL=chromium` for Playwright's own
 build). PostHog's ingestion host is stubbed, so a run never sends analytics.
-`CHECK_SKIP_NU=1` skips the Nu step on a machine with neither Java 17 nor Docker; run it
-in full before merging.
 
 ## Structure
 
