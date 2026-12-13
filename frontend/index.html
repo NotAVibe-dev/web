@@ -333,6 +333,9 @@ a:not(.btn):hover { color: var(--volt-emerald); }
 }
 .footer-legal a {
   color: var(--volt-text-500); text-decoration: underline; text-underline-offset: 2px;
+  /* 24px tap target (WCAG 2.5.8) without moving the text: padding grows the box, the
+     negative margin takes it back out of the layout. */
+  padding-block: 2px; margin-block: -2px;
 }
 .footer-legal a:hover { color: var(--volt-emerald); }
 
