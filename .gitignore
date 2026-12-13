@@ -11,3 +11,6 @@ frontend/sitemap.xml
 
 # browser-tool scratch output
 .playwright-mcp/
+
+# local check tooling (package.json devDependencies)
+node_modules/
