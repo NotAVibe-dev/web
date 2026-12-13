@@ -53,8 +53,7 @@
   document.documentElement.style.colorScheme = t;
 })();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" href="/fonts/inter-latin-wght-400-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/design-system/voltagent/tokens/fonts.css">
 <link rel="stylesheet" href="/design-system/voltagent/tokens/colors.css">
 <link rel="stylesheet" href="/styles/hashicorp-tokens.css">
@@ -339,7 +338,7 @@ tbody td:first-child {
 
   <article>
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated: 9 December 2026</p>
+    <p class="updated">Last updated: 13 December 2026</p>
 
     <p class="intro">
       This policy explains what personal data notavibe handles when you visit
@@ -456,14 +455,8 @@ tbody td:first-child {
 
     <h3>2.5 Web fonts</h3>
     <p>
-      The typefaces on these pages are served by <strong>Google Fonts</strong> rather than by us,
-      which means your browser requests those font files from Google directly and Google receives
-      your IP address and user agent as a consequence. We set no cookie for it and we send Google
-      no information about you beyond what any request for a file necessarily reveals.
-    </p>
-    <p class="basis">
-      <b>Lawful basis:</b> legitimate interests (Article 6(1)(f)) — presenting a consistent,
-      legible site.
+      The typefaces on these pages are served from this site itself, like its other files, so
+      loading them sends nothing to a third party.
     </p>
 
     <h3>2.6 MCP server usage</h3>
@@ -662,7 +655,7 @@ tbody td:first-child {
           </tr>
           <tr>
             <td>Google</td>
-            <td>Workspace, for the inbox that receives anything you send us. Google Fonts separately serves the typefaces on these pages.</td>
+            <td>Workspace, for the inbox that receives anything you send us.</td>
           </tr>
         </tbody>
       </table>
