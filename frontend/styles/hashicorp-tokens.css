@@ -38,7 +38,7 @@
   --volt-text-300: #b2b6bd;
   --volt-text-400: #b2b6bd;    /* ink-muted — eyebrow labels */
   --volt-text-500: #b2b6bd;    /* ink-muted — secondary body */
-  --volt-text-600: #656a76;    /* ink-subtle — fine print, timestamps */
+  --volt-text-600: #767a85;    /* ink-subtle — fine print, timestamps; lifted from #656a76 to 4.5:1 on the canvas */
   --volt-zinc-300: #b2b6bd;
   --volt-zinc-400: #656a76;
   --volt-zinc-700: #1f232b;
