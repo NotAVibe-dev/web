@@ -546,6 +546,26 @@ tbody td:first-child {
       &ldquo;Request removal&rdquo; form at the bottom of any project page, with no account needed).
     </p>
 
+    <h3>2.8 Correction and removal requests</h3>
+    <p>
+      Anyone can ask us to correct a project page or to remove it, without an account, using the
+      form at the bottom of any project page or at <code>notavibe.dev/request</code>. The form asks
+      how we can reach you: an email address or a handle. We use it only to reply to you about
+      that request. It is never shown on any public page; our staff can see it while the request
+      is open. The form sends nothing to our analytics.
+    </p>
+    <p>
+      We delete the address 7 days after the request is resolved, whatever the outcome, and in
+      any case 90 days after you sent it, even if the request is still open. If we email you to
+      acknowledge the request, our record of that email, which includes your address, is deleted
+      7 days after it is sent.
+    </p>
+    <p>
+      If we accept a request to remove something, we keep a keyed fingerprint of the address
+      (an HMAC-SHA256 value) instead of the address itself, for as long as the removal stands. Its
+      only use is to check that a later request to undo the removal comes from the same address.
+    </p>
+
     <h2 id="what-we-do-not"><span class="num">3.</span>What we do not collect</h2>
     <p>
       We do not collect special-category data as defined in Article 9 of the GDPR — nothing
@@ -713,6 +733,18 @@ tbody td:first-child {
           <tr>
             <td>Package text sent for project labels (Anthropic)</td>
             <td>Anthropic deletes what we send, and its answers, within 30 days, except content flagged under its usage policy (kept up to 2 years) or under a legal hold. We do not log what we send or what comes back beyond the label and the hash.</td>
+          </tr>
+          <tr>
+            <td>Contact address on a correction or removal request</td>
+            <td>Deleted 7 days after the request is resolved, and no later than 90 days after it was sent, even if it is still open.</td>
+          </tr>
+          <tr>
+            <td>Fingerprint of the address on an accepted removal request</td>
+            <td>Kept while the removal stands.</td>
+          </tr>
+          <tr>
+            <td>Acknowledgement emails about a request</td>
+            <td>Our record of the email, including your address, is deleted 7 days after it is sent.</td>
           </tr>
           <tr>
             <td>Catalog data about packages and repositories</td>
