@@ -60,9 +60,9 @@ won't render an SVG) and `og.svg` beside it is its source. Re-render after editi
 
 Built on **VoltAgent** components with **HashiCorp** design tokens.
 
-Typefaces come from Google Fonts at runtime, via the `@import` in
-`design-system/voltagent/tokens/fonts.css` — nothing is self-hosted. The prototype
-additionally loads React from unpkg and its icons from jsdelivr at runtime, so it
+Typefaces are self-hosted: latin-subset woff2 files (with their OFL licences) in
+`frontend/fonts/`, declared in `design-system/voltagent/tokens/fonts.css`. Nothing loads
+from Google Fonts. The prototype loads React from unpkg and its icons from jsdelivr at runtime, so it
 needs a network connection to render.
 
 ## Deploy
