@@ -514,13 +514,13 @@ a:not(.btn):hover { color: var(--volt-emerald); }
 
     <!-- Tabs -->
     <div role="tablist" class="install-tabs" id="install-tabs" style="align-self: flex-start">
-      <button role="tab" class="install-tab" aria-selected="true" data-tab="quick" data-method="url" data-client="any">Quick start</button>
-      <button role="tab" class="install-tab" aria-selected="false" data-tab="claude-code" data-method="cli" data-client="claude-code">Claude Code</button>
-      <button role="tab" class="install-tab" aria-selected="false" data-tab="manual" data-method="json" data-client="any">Manual</button>
+      <button role="tab" class="install-tab" id="install-tab-quick" aria-controls="install-panel-quick" aria-selected="true" data-tab="quick" data-method="url" data-client="any">Quick start</button>
+      <button role="tab" class="install-tab" id="install-tab-claude-code" aria-controls="install-panel-claude-code" aria-selected="false" data-tab="claude-code" data-method="cli" data-client="claude-code">Claude Code</button>
+      <button role="tab" class="install-tab" id="install-tab-manual" aria-controls="install-panel-manual" aria-selected="false" data-tab="manual" data-method="json" data-client="any">Manual</button>
     </div>
 
     <!-- Tab: Quick start -->
-    <div class="install-panel" data-panel="quick">
+    <div class="install-panel" role="tabpanel" id="install-panel-quick" aria-labelledby="install-tab-quick" data-panel="quick">
       <div class="install-block">
         <div class="install-header">
           <span class="label">Server URL &mdash; paste into your client's Add MCP server / Connectors setting</span>
@@ -534,7 +534,7 @@ a:not(.btn):hover { color: var(--volt-emerald); }
     </div>
 
     <!-- Tab: Claude Code -->
-    <div class="install-panel" data-panel="claude-code" style="display:none">
+    <div class="install-panel" role="tabpanel" id="install-panel-claude-code" aria-labelledby="install-tab-claude-code" data-panel="claude-code" style="display:none">
       <div class="install-block">
         <div class="install-header">
           <span class="label">Run in your terminal</span>
@@ -548,7 +548,7 @@ a:not(.btn):hover { color: var(--volt-emerald); }
     </div>
 
     <!-- Tab: Manual -->
-    <div class="install-panel" data-panel="manual" style="display:none">
+    <div class="install-panel" role="tabpanel" id="install-panel-manual" aria-labelledby="install-tab-manual" data-panel="manual" style="display:none">
       <div class="install-block">
         <div class="install-header">
           <span class="label">Add to your MCP client config</span>
