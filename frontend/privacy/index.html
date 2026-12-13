@@ -366,9 +366,9 @@ tbody td:first-child {
       If you give us your email address to be told when notavibe launches, we store that address
       and nothing else alongside it, apart from the date and time Resend records when it is
       added. It is stored with <strong>Resend</strong>, the provider that
-      sends our email, which keeps it in the United States. That transfer is covered by the
-      EU&ndash;US Data Privacy Framework, with Standard Contractual Clauses as well (see
-      section 6). We use it for that one announcement. We do
+      sends our email, which keeps it in the United States. That transfer is covered by
+      Resend's data processing addendum, with the EU Standard Contractual Clauses and the UK
+      addendum (see section 6). We use it for that one announcement. We do
       not use it for unrelated marketing, we do not pass it to anyone else, and you can withdraw
       your consent and be removed at any time, permanently.
     </p>
@@ -386,6 +386,11 @@ tbody td:first-child {
       network records the metadata it needs in order to serve and protect the site — your IP
       address, the time of the request, the URL requested, your user agent and the referring
       page. We see this only as aggregate traffic figures.
+    </p>
+    <p>
+      Pages and the MCP endpoint served by our application also log each request's method, path,
+      status and timing, a one-way hash of your IP address and your browser's user agent. These
+      logs are kept for 30 days on Oracle Cloud Infrastructure in Frankfurt (see section 7).
     </p>
     <p class="basis">
       <b>Lawful basis:</b> legitimate interests (Article 6(1)(f)) — secure, reliable delivery of
@@ -595,8 +600,8 @@ tbody td:first-child {
     <h2 id="who-we-share-with"><span class="num">5.</span>Who we share it with</h2>
     <p>
       We do not sell or rent personal data, and we do not share it for anyone else's marketing.
-      We do use a small number of service providers to run this site, each of them acting as a
-      processor under an agreement with us:
+      We do use a small number of service providers to run this site. Each of them acts as a
+      processor under an agreement with us, except GitHub, as noted in its row:
     </p>
     <div class="table-wrap" tabindex="0" role="region" aria-label="Service providers">
       <table>
@@ -614,7 +619,7 @@ tbody td:first-child {
           </tr>
           <tr>
             <td>Resend</td>
-            <td>Sends our email, and stores the waitlist addresses described in section 2.1. <strong>Your data is stored in the United States</strong>; the transfer is covered by the EU&ndash;US Data Privacy Framework, with Standard Contractual Clauses as well, as described in section 6.</td>
+            <td>Sends our email, and stores the waitlist addresses described in section 2.1. <strong>Your data is stored in the United States</strong>; the transfer is covered by Resend's data processing addendum, with the EU Standard Contractual Clauses and the UK addendum, as described in section 6.</td>
           </tr>
           <tr>
             <td>Anthropic</td>
@@ -629,8 +634,12 @@ tbody td:first-child {
             <td>Keeps the backups of that database and an internal copy of catalog data we use for quality checks, both <strong>stored in the European Union</strong> (Belgium).</td>
           </tr>
           <tr>
+            <td>Anthropic and Discord (staff tools)</td>
+            <td>Our staff use AI tooling from Anthropic and a team chat bot on Discord for quality checks and internal questions. Both can receive public catalog text, including the account names that appear in repository addresses (section 2.7). <strong>Both process it in the United States</strong>; see section 6.</td>
+          </tr>
+          <tr>
             <td>GitHub</td>
-            <td>Hosts this site's files and serves them.</td>
+            <td>Hosts this site's files and serves them. GitHub acts under its standard terms; on our current plan we have no separate data processing agreement with it.</td>
           </tr>
           <tr>
             <td>Google</td>
@@ -657,11 +666,14 @@ tbody td:first-child {
       company, so its own staff may still reach the data in support of the service &mdash; that
       access runs under the same safeguards named above. The provider that sends our email,
       Resend, stores all of its data, including waitlist addresses, in the United States; only
-      the sending of the email itself happens from Ireland. Resend is certified under the
-      EU&ndash;US Data Privacy Framework, including its UK Extension, and that transfer is
-      covered by it, with Standard Contractual Clauses as well. Anthropic, which labels projects
+      the sending of the email itself happens from Ireland. That transfer is covered by Resend's
+      data processing addendum, with the EU Standard Contractual Clauses and the UK addendum.
+      Anthropic, which labels projects
       from public package text, processes it in the United States, under Anthropic's commercial
-      terms, which include a data processing addendum with Standard Contractual Clauses. Our
+      terms, which include a data processing addendum with Standard Contractual Clauses; the
+      same applies to the public catalog text our staff's AI tooling can receive. The team chat
+      bot's messages, which can quote that text, are processed by Discord in the United States
+      under Discord's standard terms with Standard Contractual Clauses. Our
       application, its database and its logs are on Oracle's servers in Frankfurt, and the backups and the
       internal copy are kept by Google Cloud in Belgium. Both are US companies, so their staff may
       reach the data from outside the EU in support of the service: Oracle under its binding
