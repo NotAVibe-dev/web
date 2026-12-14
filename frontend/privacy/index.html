@@ -580,8 +580,9 @@ tbody td:first-child {
     <p>
       If you ask us to undo a removal, we also email you a one-time link to confirm the request is
       yours. It works once and expires after 24 hours, and we keep only a fingerprint of the link
-      (a SHA-256 hash), never the link itself. It is sent the same way, by Resend from
-      <code>no-reply@notavibe.dev</code>.
+      (a SHA-256 hash), never the link itself. We delete that fingerprint within 7 days after the
+      link is used or expires. Once you confirm, we keep only the time you confirmed, as part of
+      the request. It is sent the same way, by Resend from <code>no-reply@notavibe.dev</code>.
     </p>
     <p class="basis">
       <b>Lawful basis:</b> for a removal you ask for on objection or erasure grounds, legal
@@ -769,6 +770,10 @@ tbody td:first-child {
           <tr>
             <td>Fingerprint of the address on an accepted removal request</td>
             <td>Kept while the removal stands.</td>
+          </tr>
+          <tr>
+            <td>Fingerprint of the link to confirm an undo request</td>
+            <td>Deleted within 7 days after the link is used or expires.</td>
           </tr>
           <tr>
             <td>Emails about a request (acknowledgement, confirmation link)</td>
