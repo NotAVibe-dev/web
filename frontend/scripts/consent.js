@@ -207,7 +207,7 @@
       "<p><strong>We'd like to measure how this site is used.</strong> " +
       "Accept and we set one first-party cookie so we can tell a returning " +
       "reader from a new one. Decline and we still count the visit, but " +
-      "store nothing on your device. Either way the site works identically " +
+      "store only your choice on your device. Either way the site works identically " +
       'and nothing is shared with advertisers. <a href="/privacy/">Privacy policy</a>.</p>' +
       '<div class="nv-c-actions">' +
       '<button type="button" data-nv-consent="reject">Decline</button>' +
@@ -260,7 +260,7 @@
     open: function () {
       reopened = true;
       try { posthog.clear_opt_in_out_capturing(); } catch (e) {}
-      try { localStorage.removeItem(DECISION_KEY); } catch (e) {}
+      try { localStorage.removeItem(DECISION_KEY); localStorage.removeItem(DECISION_KEY + "_out_at"); } catch (e) {}
       open();
     },
   };

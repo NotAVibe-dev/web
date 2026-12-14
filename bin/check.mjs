@@ -303,7 +303,13 @@ async function checkConsent(csp) {
         await wait(page, assets === "slow" ? 4000 : 500);
         st = await state(ctx, page);
         expect(st.decision === (choice === "Accept" ? "1" : "0"), `${tag} ${choice}: decision key is ${st.decision}`);
-        if (choice === "Decline") expect(!st.cookies.includes(PH_COOKIE), `${tag} Decline: PostHog cookie was set`);
+        if (choice === "Decline") {
+          // The privacy policy says a decline stores only the marker that remembers it. Keep the
+          // copy and the code from drifting apart: PostHog's opt-out keys and nothing else.
+          const allowed = [DECISION, DECISION + "_out_at"];
+          const extra = st.lsKeys.filter((k) => !allowed.includes(k));
+          expect(extra.length === 0 && st.cookies.length === 0, `${tag} Decline stored more than the opt-out marker: ${[...extra, ...st.cookies].join(", ")}`);
+        }
         if (choice === "Accept" && assets === "slow") expect(st.cookies.includes(PH_COOKIE), `${tag} Accept: PostHog cookie not set after the click`);
         // Coming back: no banner at any point, even before array.js answers.
         await page.reload({ waitUntil: "load" });
@@ -313,6 +319,10 @@ async function checkConsent(csp) {
         // Reopening from the footer link brings the choice back.
         await page.locator('.footer-legal a[href="#consent"]').click();
         await wait(page, 300);
+        // The policy says reopening resets the choice and removes the analytics cookie.
+        const after = await state(ctx, page);
+        const left = [...after.lsKeys.filter((k) => k.startsWith(DECISION) || k === PH_COOKIE), ...after.cookies.filter((c) => c === PH_COOKIE || c.startsWith(DECISION))];
+        expect(left.length === 0, `${tag} ${choice}: "Cookie choices" left ${left.join(", ")}`);
         expect((await page.locator("#nv-consent").count()) === 1, `${tag} ${choice}: footer "Cookie choices" did not reopen the banner`);
         for (const v of st.violations) fail("consent", `${tag} CSP violation: ${v}`);
         } finally { await ctx.close(); }

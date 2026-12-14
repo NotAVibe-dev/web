@@ -415,15 +415,17 @@ tbody td:first-child {
       is sent until you have chosen.
     </p>
     <p>
-      <strong>If you accept</strong>, we set one first-party cookie on
-      <code>notavibe.dev</code> holding a random identifier. It lets us recognise the same
+      <strong>If you accept</strong>, PostHog stores a random, pseudonymous identifier in one
+      first-party cookie on <code>notavibe.dev</code>, with a copy in your browser's local
+      storage for this site. It lets us recognise the same
       browser across visits, so we can tell a returning reader from a new one. It is scoped to
       this site only &mdash; it is not sent to any other notavibe subdomain, it is not readable
       by any other website, and it carries nothing about who you are.
     </p>
     <p>
-      <strong>If you decline</strong>, nothing is stored on your device at all &mdash; no
-      cookie, no local storage. We still count the visit, but PostHog does that on its own
+      <strong>If you decline</strong>, we store one small marker in your browser's local storage
+      recording that you declined, and when, so we don't ask again. Nothing else is stored, and
+      there is no cookie. We still count the visit, but PostHog does that on its own
       servers using a privacy-preserving identifier it derives and rotates, rather than anything
       kept on your machine. You are given no persistent identity to carry between visits or
       between devices, and we hold nothing that links the visit back to you.
@@ -436,9 +438,10 @@ tbody td:first-child {
     <p class="basis">
       <b>Lawful basis:</b> consent (Article 6(1)(a)) for the cookie and the measurement that
       follows from it. You may withdraw it at any moment, and withdrawing is exactly as easy as
-      giving it. Where you decline, the storage-free counting described above rests on
-      legitimate interests (Article 6(1)(f)) &mdash; knowing how many people read the site
-      &mdash; and involves no access to, or storage on, your device.
+      giving it. Where you decline, the counting described above rests on legitimate interests
+      (Article 6(1)(f)) &mdash; knowing how many people read the site &mdash; and uses nothing
+      stored on your device; the marker that remembers your decline is kept only so we don't
+      ask again.
     </p>
 
     <h3>2.5 Web fonts</h3>
@@ -595,22 +598,25 @@ tbody td:first-child {
       <strong>We set one cookie of our own, and only if you accept it</strong> — the product
       analytics cookie described in section 2.4. It holds a random identifier, it is scoped to
       <code>notavibe.dev</code> alone, and it exists for one purpose: telling a returning
-      reader from a new one. <strong>We set none for advertising and none for cross-site
+      reader from a new one. PostHog keeps a copy of the same identifier in this site's local
+      storage. <strong>We set none for advertising and none for cross-site
       tracking</strong>, and we never will on this site.
     </p>
     <p>
       That cookie is why this site now carries a consent banner. It appears before anything is
       stored, it offers Decline as plainly as Accept, and until you answer, nothing is written
       to your device and nothing is measured. Declining is a complete answer: the site works
-      the same and we lose the ability to recognise you, which is what you asked for.
+      the same and we lose the ability to recognise you, which is what you asked for. To
+      remember it, we keep only a small marker in local storage saying that you declined, and
+      when.
     </p>
     <p>
       <strong>Changing your mind.</strong> Withdrawing consent is as easy as giving it and takes
       effect immediately. Use the <strong>Cookie choices</strong> link in the footer of any
       page, or open
       <a href="https://notavibe.dev/#consent">notavibe.dev/#consent</a> directly, and the banner
-      returns with the choice reset. Clearing your browser's cookies for this site has the same
-      effect.
+      returns with the choice reset. Clearing this site's cookies and local storage in your
+      browser has the same effect.
     </p>
     <p>
       If you use the light/dark theme switch, your choice is saved in your own browser's local
@@ -647,7 +653,7 @@ tbody td:first-child {
           </tr>
           <tr>
             <td>PostHog</td>
-            <td>Two things. First, the product analytics described in section 2.4 — how pages are used and whether readers return. That only receives anything once you have accepted; if you decline, it counts the visit without storing anything on your device. Second, the usage counts from our MCP server described in section 2.6, and the descriptions assistants send through its <code>get_more_tools</code> tool. These carry no IP address and no identifier beyond the random session code described there, and so are not tied to your choice on this site. <strong>Your data is stored in the European Union</strong> (Frankfurt, Germany); PostHog is a US company, so its own staff may access it in support of the service, which is covered by our agreement with them and the safeguards in section 6.</td>
+            <td>Two things. First, the product analytics described in section 2.4 — how pages are used and whether readers return. That only receives anything once you have accepted; if you decline, it counts the visit without storing anything on your device beyond the marker that remembers your decline (section 4). Second, the usage counts from our MCP server described in section 2.6, and the descriptions assistants send through its <code>get_more_tools</code> tool. These carry no IP address and no identifier beyond the random session code described there, and so are not tied to your choice on this site. <strong>Your data is stored in the European Union</strong> (Frankfurt, Germany); PostHog is a US company, so its own staff may access it in support of the service, which is covered by our agreement with them and the safeguards in section 6.</td>
           </tr>
           <tr>
             <td>Resend</td>
@@ -734,7 +740,7 @@ tbody td:first-child {
           </tr>
           <tr>
             <td>Product analytics (PostHog)</td>
-            <td>Retained by PostHog under its own retention schedule. If you declined, nothing was stored on your device, and the identifier used to count you exists only on PostHog's servers under that same schedule. We keep no separate copy.</td>
+            <td>Retained by PostHog under its own retention schedule. If you declined, only the marker that remembers your decline is on your device, and the identifier used to count you exists only on PostHog's servers under that same schedule. We keep no separate copy.</td>
           </tr>
           <tr>
             <td>MCP server usage counts, pipeline statistics and <code>get_more_tools</code> descriptions (PostHog)</td>
@@ -769,8 +775,12 @@ tbody td:first-child {
             <td>Backups are kept for 15 days and the separate copies we keep to restore the database for 30 days; after that, either can still be recovered for a further 15 days.</td>
           </tr>
           <tr>
-            <td>Analytics cookie</td>
-            <td>Stays in your browser until it expires or you clear it — or until you withdraw consent using the Cookie choices link, which removes it immediately.</td>
+            <td>Your cookie choice (local storage)</td>
+            <td>Stays in your browser until you clear this site's storage, or use the Cookie choices link, which removes it.</td>
+          </tr>
+          <tr>
+            <td>Analytics cookie and its local-storage copy</td>
+            <td>Stay in your browser until the cookie expires or you clear them — or until you withdraw consent using the Cookie choices link, which removes both immediately.</td>
           </tr>
           <tr>
             <td>Theme preference</td>
