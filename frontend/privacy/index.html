@@ -560,12 +560,18 @@ tbody td:first-child {
       is open. The form sends nothing to our analytics.
     </p>
     <p>
-      When a staff member rules on your request, we may send you one acknowledgement email to
-      that address. We delete the address 7 days after the request is ruled on, whatever the
-      outcome, and in any case 90 days after you sent it, even if the request is still open. Our
-      record of the acknowledgement email, which includes your address, is deleted 7 days after
-      it is sent. The address is kept in our application's database on Oracle Cloud
-      Infrastructure in Frankfurt.
+      If you gave an email address, we send you one acknowledgement email when a staff member
+      rules on your request: it carries your address, the project's repository name and a link
+      to the request's status. If you ask us to undo a removal, we also email you a one-time link
+      to confirm the request is yours; it expires after 24 hours. These emails are sent by
+      <strong>Resend</strong> from <code>no-reply@notavibe.dev</code> (section 5).
+    </p>
+    <p>
+      We delete the address 7 days after the request is ruled on, whatever the outcome, and in
+      any case 90 days after you sent it, even if the request is still open. Our record of each
+      email we send you, which includes your address, is deleted 7 days after it is sent; Resend
+      keeps its own copy for 30 days (section 7). The address is kept in our application's
+      database on Oracle Cloud Infrastructure in Frankfurt.
     </p>
     <p>
       If we accept a request to remove something, we keep a keyed fingerprint of the address
@@ -657,7 +663,7 @@ tbody td:first-child {
           </tr>
           <tr>
             <td>Resend</td>
-            <td>Sends our email, and stores the waitlist addresses described in section 2.1. <strong>Your data is stored in the United States</strong>; the transfer is covered by Resend's data processing addendum, with the EU Standard Contractual Clauses and the UK addendum, as described in section 6.</td>
+            <td>Sends our email, and stores the waitlist addresses described in section 2.1. It also sends the emails about correction and removal requests described in section 2.8, and keeps a log of each one, including its content. <strong>Your data is stored in the United States</strong>; the transfer is covered by Resend's data processing addendum, with the EU Standard Contractual Clauses and the UK addendum, as described in section 6.</td>
           </tr>
           <tr>
             <td>Anthropic</td>
@@ -703,8 +709,9 @@ tbody td:first-child {
       in the EU rather than the United States for this reason. PostHog is not a European
       company, so its own staff may still reach the data in support of the service &mdash; that
       access runs under the same safeguards named above. The provider that sends our email,
-      Resend, stores all of its data, including waitlist addresses, in the United States; only
-      the sending of the email itself happens from Ireland. That transfer is covered by Resend's
+      Resend, stores all of its data, including waitlist addresses and the emails about
+      correction and removal requests, in the United States; only the sending of the email itself
+      happens from Ireland. That transfer is covered by Resend's
       data processing addendum, with the EU Standard Contractual Clauses and the UK addendum.
       Anthropic, which labels projects
       from public package text, processes it in the United States, under Anthropic's commercial
@@ -759,8 +766,8 @@ tbody td:first-child {
             <td>Kept while the removal stands.</td>
           </tr>
           <tr>
-            <td>Acknowledgement emails about a request</td>
-            <td>Our record of the email, including your address, is deleted 7 days after it is sent.</td>
+            <td>Emails about a request (acknowledgement, confirmation link)</td>
+            <td>Our record of each email, including your address, is deleted 7 days after it is sent. Resend, which sends them, keeps its log of each email, including its content, for 30 days, then deletes it.</td>
           </tr>
           <tr>
             <td>Catalog data about packages and repositories</td>
