@@ -7,10 +7,15 @@
 // length of the run, then checks home, privacy and brand:
 //   1. links  every local href/src resolves to a file, and every #anchor to an id
 //   2. nu     the W3C Nu HTML checker (vnu.jar: local Java 17+, else Docker, else the public checker)
-//   3. csp    each page loads with the site CSP enforced, in both themes, with consent
-//             accepted and the waitlist field focused, and no securitypolicyviolation fires
+//   3. csp    each page loads with the site CSP enforced, in both themes, with the
+//             waitlist field focused, and no securitypolicyviolation fires
 //   4. hosts  every third-party request goes to an allowed host, and no font is off-site
 //   5. axe    WCAG 2 A/AA, both themes, zero violations
+//   6. consent the banner and PostHog under the real https://notavibe.dev origin (consent.js
+//             switches itself off on 127.0.0.1), files served from frontend/ by Playwright,
+//             site CSP enforced: banner timing, what is stored before and after each choice,
+//             no banner flash for a decided visitor, the #consent and footer reopen paths,
+//             and the same with PostHog's script host blocked
 // Exits 1 if any check fails.
 //
 // The CSP is read from infra's Worker (app-proxy/src/index.mjs, SITE_CSP), which is what
@@ -236,6 +241,106 @@ async function checkPages(origin) {
   }
 }
 
+// ── 6. consent ─────────────────────────────────────────────────────────────
+const TOKEN_KEY = (fs.readFileSync(path.join(FRONT, "scripts/consent.js"), "utf8").match(/var TOKEN = "(phc_[^"]+)"/) || [])[1];
+async function checkConsent(csp) {
+  const DECISION = "__ph_opt_in_out_" + TOKEN_KEY;
+  const PH_COOKIE = "ph_" + TOKEN_KEY + "_posthog";
+  browser = await chromium.launch({ channel: process.env.CHECK_CHANNEL || "chrome", handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
+  // assets: "slow" delays array.js by 3 s (a slow phone), "blocked" aborts eu-assets entirely.
+  async function visit({ assets = "slow", storage = null, cookie = null, hash = "" } = {}) {
+    const ctx = await browser.newContext();
+    if (cookie) await ctx.addCookies([{ name: cookie[0], value: cookie[1], domain: "notavibe.dev", path: "/" }]);
+    await ctx.addInitScript(([pre]) => {
+      if (pre && !sessionStorage.getItem("__seeded")) { for (const [k, v] of Object.entries(pre)) localStorage.setItem(k, v); sessionStorage.setItem("__seeded", "1"); }
+      window.__v = []; window.__bannerAt = null;
+      document.addEventListener("securitypolicyviolation", (e) => window.__v.push(`${e.effectiveDirective} ${e.blockedURI || "(inline)"}`));
+      new MutationObserver(() => { if (window.__bannerAt === null && document.getElementById("nv-consent")) window.__bannerAt = Math.round(performance.now()); })
+        .observe(document, { childList: true, subtree: true });
+    }, [storage]);
+    await ctx.route("https://eu.i.posthog.com/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+    await ctx.route("https://eu-assets.i.posthog.com/**", async (r) => {
+      if (assets === "blocked") return r.abort();
+      await new Promise((res) => setTimeout(res, 3000));
+      return r.continue();
+    });
+    await ctx.route("https://notavibe.dev/**", (r) => {
+      const u = new URL(r.request().url()); let p = u.pathname; if (p.endsWith("/")) p += "index.html";
+      const f = path.join(FRONT, decodeURIComponent(p));
+      if (!f.startsWith(FRONT) || !fs.existsSync(f) || !fs.statSync(f).isFile()) return r.fulfill({ status: 404, body: "" });
+      const type = TYPES[path.extname(f)] || "application/octet-stream";
+      return r.fulfill({ status: 200, body: fs.readFileSync(f), headers: { "content-type": type, ...(type.startsWith("text/html") ? { "content-security-policy": csp } : {}) } });
+    });
+    const page = await ctx.newPage();
+    await page.goto("https://notavibe.dev/" + hash, { waitUntil: "load" });
+    return { ctx, page };
+  }
+  const state = async (ctx, page) => ({
+    decision: await page.evaluate((k) => localStorage.getItem(k), DECISION),
+    lsKeys: await page.evaluate(() => Object.keys(localStorage)),
+    cookies: (await ctx.cookies()).map((c) => c.name),
+    banner: await page.locator("#nv-consent").count(),
+    bannerAt: await page.evaluate(() => window.__bannerAt),
+    violations: await page.evaluate(() => window.__v),
+  });
+  const expect = (ok, msg) => { if (!ok) fail("consent", msg); };
+  const wait = (page, ms) => page.waitForTimeout(ms);
+  // One scenario failing (a missing banner times the click out) is recorded and the rest still run.
+  const scenario = async (name, fn) => { try { await fn(); } catch (e) { fail("consent", `${name}: ${String(e.message).split("\n")[0]}`); } };
+
+  try {
+    for (const assets of ["slow", "blocked"]) {
+      const tag = `(PostHog ${assets})`;
+      // A first visit: banner before array.js, nothing stored before a click.
+      for (const choice of ["Accept", "Decline"]) await scenario(`${tag} ${choice}`, async () => {
+        const { ctx, page } = await visit({ assets });
+        try {
+        await wait(page, 600);
+        let st = await state(ctx, page);
+        expect(st.banner === 1 && st.bannerAt !== null && st.bannerAt < 1500, `${tag} first visit: banner not shown within 1.5 s (at ${st.bannerAt} ms)`);
+        expect(st.lsKeys.length === 0 && st.cookies.length === 0, `${tag} first visit: storage before any click: ${[...st.lsKeys, ...st.cookies].join(", ")}`);
+        await page.getByRole("button", { name: choice }).click({ timeout: 5000 });
+        await wait(page, assets === "slow" ? 4000 : 500);
+        st = await state(ctx, page);
+        expect(st.decision === (choice === "Accept" ? "1" : "0"), `${tag} ${choice}: decision key is ${st.decision}`);
+        if (choice === "Decline") expect(!st.cookies.includes(PH_COOKIE), `${tag} Decline: PostHog cookie was set`);
+        if (choice === "Accept" && assets === "slow") expect(st.cookies.includes(PH_COOKIE), `${tag} Accept: PostHog cookie not set after the click`);
+        // Coming back: no banner at any point, even before array.js answers.
+        await page.reload({ waitUntil: "load" });
+        await wait(page, assets === "slow" ? 4000 : 1500);
+        st = await state(ctx, page);
+        expect(st.bannerAt === null, `${tag} ${choice} then reload: banner flashed at ${st.bannerAt} ms`);
+        // Reopening from the footer link brings the choice back.
+        await page.locator('.footer-legal a[href="#consent"]').click();
+        await wait(page, 300);
+        expect((await page.locator("#nv-consent").count()) === 1, `${tag} ${choice}: footer "Cookie choices" did not reopen the banner`);
+        for (const v of st.violations) fail("consent", `${tag} CSP violation: ${v}`);
+        } finally { await ctx.close(); }
+      });
+      // Landing on /#consent with a decision already stored still shows the choice.
+      await scenario(`${tag} /#consent`, async () => {
+        const { ctx, page } = await visit({ assets, storage: { [DECISION]: "1" }, hash: "#consent" });
+        try {
+          await wait(page, assets === "slow" ? 4000 : 800);
+          expect((await page.locator("#nv-consent").count()) === 1, `${tag} /#consent with a stored decision: no banner`);
+        } finally { await ctx.close(); }
+      });
+      // A decision kept in a cookie rather than localStorage also counts.
+      await scenario(`${tag} cookie decision`, async () => {
+        const { ctx, page } = await visit({ assets, cookie: [DECISION, "0"] });
+        try {
+          await wait(page, assets === "slow" ? 4000 : 1500);
+          const st = await state(ctx, page);
+          expect(st.bannerAt === null, `${tag} decision in a cookie: banner flashed at ${st.bannerAt} ms`);
+        } finally { await ctx.close(); }
+      });
+    }
+    log(`consent banner timing, storage before/after each choice, no-flash, reopen paths, PostHog slow and blocked`);
+  } finally {
+    await teardown();
+  }
+}
+
 const csp = siteCsp();
 log(`csp    from ${path.relative(ROOT, CSP_SOURCE)}`);
 checkLinks();
@@ -243,6 +348,7 @@ await checkNu();
 server = await serve(csp);
 try {
   await checkPages(`http://127.0.0.1:${server.address().port}`);
+  if (TOKEN_KEY) await checkConsent(csp); else fail("consent", "no PostHog token found in scripts/consent.js");
 } finally {
   await teardown();
 }
