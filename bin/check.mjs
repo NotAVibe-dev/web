@@ -169,55 +169,70 @@ function serve(csp) {
 }
 
 // ── 3–5. browser checks ────────────────────────────────────────────────────
+// The browser and server are module-level so every exit path can close them: the finally
+// blocks below on success or a failed check, and teardown() on an error, Ctrl-C or SIGTERM.
+let browser = null, server = null;
+async function teardown() {
+  const b = browser; browser = null;
+  if (b) await b.close().catch(() => {});
+  if (server) { server.close(); server = null; }
+}
+for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+  process.on(sig, () => { teardown().finally(() => process.exit(130)); });
+}
+
 async function checkPages(origin) {
   const axeSource = fs.readFileSync(path.join(ROOT, "node_modules/axe-core/axe.min.js"), "utf8");
-  const browser = await chromium.launch({ channel: process.env.CHECK_CHANNEL || "chrome" });
+  browser = await chromium.launch({ channel: process.env.CHECK_CHANNEL || "chrome", handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
   try {
     for (const theme of ["dark", "light"]) for (const [route] of Object.entries(PAGES)) {
       const label = `${route} ${theme}`;
       const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-      await context.addInitScript((t) => {
-        try { localStorage.setItem("nv-theme", t); } catch (e) {}
-        window.__cspViolations = [];
-        document.addEventListener("securitypolicyviolation", (e) =>
-          window.__cspViolations.push(`${e.effectiveDirective} blocked ${e.blockedURI || "(inline)"} at ${e.sourceFile || "?"}:${e.lineNumber}`));
-      }, theme);
-      // Never send analytics from a check run.
-      await context.route("https://eu.i.posthog.com/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
-      const offsite = new Set();
-      context.on("request", (r) => {
-        const u = new URL(r.url());
-        if (u.protocol === "data:" || u.protocol === "blob:" || u.origin === origin) return;
-        const ok = ALLOWED_HOSTS.some((h) => u.hostname === h || u.hostname.endsWith("." + h));
-        if (!ok) offsite.add(`${r.resourceType()} ${u.hostname}`);
-        if (r.resourceType() === "font") offsite.add(`font ${u.hostname} (fonts must be self-hosted)`);
-      });
-      const page = await context.newPage();
-      const errors = [];
-      page.on("pageerror", (e) => errors.push(String(e)));
-      await page.goto(origin + route, { waitUntil: "load" });
-      await page.waitForTimeout(1500); // let the fade-up animations finish before axe measures contrast
-      if (route === "/") {
-        const accept = page.getByRole("button", { name: "Accept" });
-        if (await accept.count()) await accept.first().click();
-        const email = page.locator('input[type="email"]');
-        await email.scrollIntoViewIfNeeded();
-        await email.click();
-        await page.waitForTimeout(4000); // Turnstile and PostHog load
+      try {
+        await context.addInitScript((t) => {
+          try { localStorage.setItem("nv-theme", t); } catch (e) {}
+          window.__cspViolations = [];
+          document.addEventListener("securitypolicyviolation", (e) =>
+            window.__cspViolations.push(`${e.effectiveDirective} blocked ${e.blockedURI || "(inline)"} at ${e.sourceFile || "?"}:${e.lineNumber}`));
+        }, theme);
+        // Never send analytics from a check run.
+        await context.route("https://eu.i.posthog.com/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+        const offsite = new Set();
+        context.on("request", (r) => {
+          const u = new URL(r.url());
+          if (u.protocol === "data:" || u.protocol === "blob:" || u.origin === origin) return;
+          const ok = ALLOWED_HOSTS.some((h) => u.hostname === h || u.hostname.endsWith("." + h));
+          if (!ok) offsite.add(`${r.resourceType()} ${u.hostname}`);
+          if (r.resourceType() === "font") offsite.add(`font ${u.hostname} (fonts must be self-hosted)`);
+        });
+        const page = await context.newPage();
+        const errors = [];
+        page.on("pageerror", (e) => errors.push(String(e)));
+        await page.goto(origin + route, { waitUntil: "load" });
+        await page.waitForTimeout(1500); // let the fade-up animations finish before axe measures contrast
+        if (route === "/") {
+          const accept = page.getByRole("button", { name: "Accept" });
+          if (await accept.count()) await accept.first().click();
+          const email = page.locator('input[type="email"]');
+          await email.scrollIntoViewIfNeeded();
+          await email.click();
+          await page.waitForTimeout(4000); // Turnstile and PostHog load
+        }
+        for (const v of await page.evaluate(() => window.__cspViolations)) fail("csp", `${label}: ${v}`);
+        for (const h of offsite) fail("hosts", `${label}: request to ${h}`);
+        for (const e of errors) fail("csp", `${label}: page error ${e}`);
+        // evaluate() runs through DevTools, so the enforced CSP does not block axe itself.
+        await page.evaluate(axeSource);
+        const axe = await page.evaluate(() => window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })
+          .then((r) => r.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`)));
+        for (const v of axe) fail("axe", `${label}: ${v}`);
+        log(`page   ${label}: csp ok=${!failures.some((f) => f.includes(label) && f.startsWith("[csp]"))}, axe violations ${axe.length}`);
+      } finally {
+        await context.close().catch(() => {});
       }
-      for (const v of await page.evaluate(() => window.__cspViolations)) fail("csp", `${label}: ${v}`);
-      for (const h of offsite) fail("hosts", `${label}: request to ${h}`);
-      for (const e of errors) fail("csp", `${label}: page error ${e}`);
-      // evaluate() runs through DevTools, so the enforced CSP does not block axe itself.
-      await page.evaluate(axeSource);
-      const axe = await page.evaluate(() => window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"] })
-        .then((r) => r.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`)));
-      for (const v of axe) fail("axe", `${label}: ${v}`);
-      log(`page   ${label}: csp ok=${!failures.some((f) => f.includes(label) && f.startsWith("[csp]"))}, axe violations ${axe.length}`);
-      await context.close();
     }
   } finally {
-    await browser.close();
+    await teardown();
   }
 }
 
@@ -225,11 +240,11 @@ const csp = siteCsp();
 log(`csp    from ${path.relative(ROOT, CSP_SOURCE)}`);
 checkLinks();
 await checkNu();
-const server = await serve(csp);
+server = await serve(csp);
 try {
   await checkPages(`http://127.0.0.1:${server.address().port}`);
 } finally {
-  server.close();
+  await teardown();
 }
 
 if (failures.length) {
