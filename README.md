@@ -52,13 +52,21 @@ run and fails (exit 1) on any of:
   (validator.w3.org/nu; the pages are public). It skips, with a warning, only when all
   three are unavailable.
 - **csp**: a `securitypolicyviolation` while each page loads under the site's
-  Content-Security-Policy, enforced, in both themes, with the consent banner accepted
-  and the waitlist field focused (so PostHog and Turnstile load). The policy is read from
+  Content-Security-Policy, enforced, in both themes, with the waitlist field focused (so
+  Turnstile loads; PostHog loads under the CSP in the consent check below). The policy is read from
   `../infra/app-proxy/src/index.mjs` (`SITE_CSP`), the Worker that sends it on
   notavibe.dev; set `INFRA_DIR` if infra is checked out elsewhere.
 - **hosts**: a request to a third-party host outside the allowed list (Turnstile and
   PostHog), or any font loaded from another site.
 - **axe**: a WCAG 2 A/AA violation from axe-core, in both themes.
+- **consent**: the cookie banner misbehaving. `consent.js` switches itself off on
+  localhost, so this check serves `frontend/` under the real `https://notavibe.dev` origin
+  through Playwright, with the CSP enforced. With PostHog's script slowed to 3 s, and again
+  with it blocked, it checks that a first visit gets the banner within 1.5 s and nothing is
+  stored before a click; that Accept and Decline store the decision (Accept sets PostHog's
+  cookie, Decline doesn't); that a returning visitor never sees the banner flash, whether
+  the decision is in localStorage or a cookie; and that the footer link and `/#consent`
+  reopen it.
 
 It drives your installed Google Chrome (`CHECK_CHANNEL=chromium` for Playwright's own
 build). PostHog's ingestion host is stubbed, so a run never sends analytics.

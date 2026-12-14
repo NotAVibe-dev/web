@@ -62,6 +62,16 @@
    * and public in this repo by intent. It is not a secret. */
   var TOKEN = "phc_qfaTBFDxbpETb6rhgx5nxJ5GyhHyj96kZJNFNAYp3myy";
   var API_HOST = "https://eu.i.posthog.com";
+  // Where PostHog keeps the visitor's decision ("1" accepted, "0" declined).
+  var DECISION_KEY = "__ph_opt_in_out_" + TOKEN;
+  function decisionStored() {
+    try {
+      var v = localStorage.getItem(DECISION_KEY);
+      if (v === "1" || v === "0") return v;
+    } catch (e) {}
+    var m = document.cookie.match(new RegExp("(?:^|; )" + DECISION_KEY + "=([01])(?:;|$)"));
+    return m ? m[1] : null;
+  }
 
   /* LOCAL DEVELOPMENT IS NOT TRAFFIC. Without this, every `npx serve frontend`
    * session lands in the same project as real visitors and quietly inflates
@@ -128,9 +138,11 @@
     // checkbox where none of them are.
     disable_session_recording: true,
     loaded: function (ph) {
-      // `loaded` is the only safe place to read consent state — before array.js
-      // arrives every method on the stub is a queue push returning undefined.
+      // PostHog's own state is the authority once array.js is here: it opens the
+      // banner for a pending visitor (if the early check below did not already) and
+      // closes one the early check opened when PostHog knows of a decision.
       if (ph.get_explicit_consent_status() === "pending") open();
+      else if (!reopened && location.hash !== "#consent") close();
       if (location.hash === "#consent") open();
     },
   });
@@ -138,6 +150,7 @@
   /* ── Banner ──────────────────────────────────────────────────────────── */
 
   var node = null;
+  var reopened = false; // set when the visitor asks for the choice again
 
   function styles() {
     if (document.getElementById("nv-consent-css")) return;
@@ -223,6 +236,10 @@
       if (accepted) posthog.opt_in_capturing();
       else posthog.opt_out_capturing();
     } catch (e) {}
+    // PostHog writes this same key when array.js is loaded. Writing it here too keeps
+    // the choice when array.js is slow or blocked; PostHog reads it on its next load.
+    // It is written only after a click, never before.
+    try { localStorage.setItem(DECISION_KEY, accepted ? "1" : "0"); } catch (e) {}
     close();
   }
 
@@ -241,7 +258,9 @@
    * https://notavibe.dev/#consent instead, where no router competes. */
   window.nvConsent = {
     open: function () {
+      reopened = true;
       try { posthog.clear_opt_in_out_capturing(); } catch (e) {}
+      try { localStorage.removeItem(DECISION_KEY); } catch (e) {}
       open();
     },
   };
@@ -249,4 +268,12 @@
   window.addEventListener("hashchange", function () {
     if (location.hash === "#consent") window.nvConsent.open();
   });
+
+  /* SHOW THE BANNER WITHOUT WAITING FOR POSTHOG. `loaded` only fires once array.js
+   * has arrived from eu-assets, about 2 s late on a slow phone, which made the
+   * banner the page's largest late paint. A visitor who has decided has PostHog's
+   * decision key in localStorage ("1" or "0"); anyone without it is pending, so the
+   * banner can open now. Reading the key stores nothing. `loaded` above still has
+   * the last word. */
+  if (decisionStored() === null || location.hash === "#consent") open();
 })();
