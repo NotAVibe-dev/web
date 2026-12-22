@@ -13,6 +13,7 @@ on:
     paths:
       - 'frontend/**'
       - '.github/workflows/deploy.yml'
+      - '.github/scripts/**'
 
 permissions:
   contents: read
@@ -30,11 +31,11 @@ jobs:
       # Full history: the sitemap's lastmod comes from each page's own last
       # commit, and a shallow checkout would report the deploy commit for all
       # of them — a fabricated date dressed up as a real one.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: actions/configure-pages@v6
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       # Stamp the commit SHA onto every local asset URL in EVERY page so a deploy
       # always busts Cloudflare's edge cache. Measured at the edge: .js/.css come
@@ -54,35 +55,7 @@ jobs:
       - name: Cache-bust frontend asset URLs
         env:
           SHA: ${{ github.sha }}
-        run: |
-          node -e '
-            const fs = require("fs");
-            const path = require("path");
-            const v = (process.env.SHA || "dev").slice(0, 12);
-            const files = fs.readdirSync("frontend", { recursive: true })
-              .map((p) => path.join("frontend", p))
-              .filter((p) => p.endsWith(".html"));
-            if (!files.length) {
-              console.error("no HTML found under frontend/ — refusing to deploy an empty site");
-              process.exit(1);
-            }
-            let total = 0;
-            for (const f of files) {
-              let n = 0;
-              const out = fs.readFileSync(f, "utf8").replace(
-                /(src|href)="([^"]+?\.(?:js|css))(\?[^"]*)?"/g,
-                (m, attr, p) => {
-                  if (/^(https?:)?\/\//.test(p)) return m; // leave external URLs alone
-                  n++;
-                  return attr + "=\"" + p + "?v=" + v + "\"";
-                }
-              );
-              fs.writeFileSync(f, out);
-              total += n;
-              console.log(f + ": " + n + " ref(s)");
-            }
-            console.log("cache-busted " + total + " local asset refs across " + files.length + " page(s) with ?v=" + v);
-          '
+        run: node .github/scripts/cache-bust.js
       # The sitemap is generated, not committed — see the script's header for why,
       # and for the noindex / canonical / lastmod rules it follows. It lives in a
       # file rather than inline because its regexes do not survive shell quoting.
@@ -90,7 +63,7 @@ jobs:
         run: node .github/scripts/generate-sitemap.js
 
       - name: Upload frontend artifact
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ./frontend
 
@@ -103,4 +76,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

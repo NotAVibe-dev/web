@@ -1,0 +1,137 @@
+# notavibe.dev in one container: the static site (frontend/) plus a reverse proxy to the app.
+# This reproduces infra/app-proxy/src/index.mjs (the Cloudflare Worker) one-to-one; read that file's
+# header for the why. The image's entrypoint runs envsubst on this template at start, so ${APP_UPSTREAM},
+# ${APEX_HOST}, ${PUBLIC_HOST} and ${ORIGIN_TOKEN} come from the environment (defaults in the Dockerfile).
+# Nothing else here may use an upper-case ${NAME}: envsubst would replace it.
+
+# /stats.json is cached for an hour when it succeeds, errors are not (Worker: cacheTtlByStatus).
+proxy_cache_path /tmp/nginx-stats-cache levels=1 keys_zone=stats:1m max_size=8m inactive=2h use_temp_path=off;
+
+# Site security headers (Worker: siteHeaders). They depend on the response's Content-Type and on the
+# path the visitor asked for (not the file nginx ended up serving), so they are maps read when the
+# headers go out. An empty value means add_header sends nothing.
+map $request_uri $site_path {
+    "~^(?<p>[^?]*)" $p;
+}
+map $sent_http_content_type $site_is_html {
+    "~^text/html" 1;
+    default 0;
+}
+map $site_is_html $site_referrer_policy {
+    1 "strict-origin-when-cross-origin";
+    default "";
+}
+map $site_is_html $site_frame_options {
+    1 "DENY";
+    default "";
+}
+# /prototype.html (unpkg React, in-browser Babel) gets no CSP and no Permissions-Policy. The match is on
+# that exact path, as in the Worker, so /prototype (the same file) does get them.
+map "$site_is_html:$site_path" $site_permissions_policy {
+    "1:/prototype.html" "";
+    "~^1:" "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()";
+    default "";
+}
+map "$site_is_html:$site_path" $site_csp {
+    "1:/prototype.html" "";
+    "~^1:" "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://eu-assets.i.posthog.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://eu.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests";
+    default "";
+}
+
+# No access log: /request/<id> URLs are capabilities, and we don't keep visitor IPs here (privacy §2.2
+# covers the app's own logs, not this proxy). The error log is at crit for the same reason: nginx's
+# "error" lines carry the client address and the full request line.
+
+# www.notavibe.dev -> the apex, path and query kept.
+server {
+    listen 8080;
+    server_name www.${APEX_HOST};
+    access_log off;
+    error_log /dev/stderr crit;
+    server_tokens off;
+    return 301 https://${APEX_HOST}$request_uri;
+}
+
+# app.notavibe.dev: everything goes to the app except /mcp, whose only address is the apex.
+server {
+    listen 8080;
+    server_name ${PUBLIC_HOST};
+    access_log off;
+    error_log /dev/stderr crit;
+    server_tokens off;
+    set $forwarded_host ${PUBLIC_HOST};
+
+    location ~ ^/mcp(/|$) {
+        default_type "text/plain; charset=UTF-8";
+        return 404 "Not found";
+    }
+    location / {
+        include /etc/nginx/conf.d/app-proxy.inc;
+    }
+}
+
+# notavibe.dev (and anything else: probes reach this server by pod IP).
+server {
+    listen 8080 default_server;
+    server_name ${APEX_HOST};
+    access_log off;
+    error_log /dev/stderr crit;
+    server_tokens off;
+    # Pages redirects /privacy to https://notavibe.dev/privacy/; the rewrites below do the same. Any other
+    # redirect nginx makes itself stays relative instead of naming its own port and plain-http scheme.
+    absolute_redirect off;
+    root /usr/share/nginx/html;
+    index index.html;
+    set $forwarded_host ${APEX_HOST};
+
+    location = /healthz {
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # The app. Regex locations are tried in this order, so these win over the project-page rule below.
+    location ~ ^/mcp(/|$) {
+        include /etc/nginx/conf.d/app-proxy.inc;
+        # Streamable HTTP: hand each chunk on as it arrives, and let a stream stay open.
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+    }
+    location = /stats.json {
+        include /etc/nginx/conf.d/app-proxy.inc;
+        proxy_cache stats;
+        proxy_cache_valid 200 1h;
+        proxy_ignore_headers Cache-Control Expires;
+    }
+    location ~ ^/(static/|og-card\.png$|methodology/?$|request(/|$)|api/v1/|sitemaps/) {
+        include /etc/nginx/conf.d/app-proxy.inc;
+    }
+
+    # A project page, /{owner}/{repo}: a site file wins if there is one (e.g. /styles/x.css), otherwise
+    # the app answers. Only GET and HEAD look at the site first; other methods go straight to the app.
+    location ~ ^/[^/]+/[^/]+/?$ {
+        error_page 418 = @app;
+        if ($request_method !~ ^(GET|HEAD)$) {
+            return 418;
+        }
+        if (-d $request_filename) {
+            rewrite ^(.*[^/])$ https://${APEX_HOST}$1/ permanent;
+        }
+        include /etc/nginx/snippets/site.inc;
+        try_files $uri $uri.html $uri/ @app;
+    }
+
+    # Everything else is the site, served the way GitHub Pages serves it: /x.html also answers /x, and a
+    # directory without its trailing slash gets a 301 to it.
+    location / {
+        if (-d $request_filename) {
+            rewrite ^(.*[^/])$ https://${APEX_HOST}$1/ permanent;
+        }
+        include /etc/nginx/snippets/site.inc;
+        try_files $uri $uri.html $uri/ =404;
+    }
+
+    location @app {
+        include /etc/nginx/conf.d/app-proxy.inc;
+    }
+}
