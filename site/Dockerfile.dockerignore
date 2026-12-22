@@ -1,0 +1,4 @@
+# Only these go into the build context.
+*
+!frontend/
+!site/nginx/
