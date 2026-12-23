@@ -11,6 +11,8 @@
 
 - [Home](https://notavibe.dev/): what notavibe measures, the five signals, and how to connect the MCP server
 - [Methodology](https://notavibe.dev/methodology): which packages are listed and how they are screened, what each signal measures, every band's cut-point, and how ranking works. This page is the source of truth for the rules summarised here
+- [Docs](https://notavibe.dev/docs/): how to connect the MCP server in Claude, Claude Code, VS Code and Devin Desktop, what each tool does, the five signals, what notavibe does not cover, and example prompts
+- [Support](https://notavibe.dev/support/): how to reach us, and how to report a wrong project page
 - [Privacy policy](https://notavibe.dev/privacy/): what personal data the site handles, why, who processes it, and GDPR rights
 
 ## Sections on the home page
