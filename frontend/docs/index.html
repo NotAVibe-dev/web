@@ -335,25 +335,28 @@ tbody td:first-child {
       notavibe is a hosted MCP server that tells your AI assistant how well an open-source
       package is maintained, from public sources. It lives at <code>https://notavibe.dev/mcp</code>
       (streamable HTTP). There is nothing to install, no account and no API key, and it is free.
-      Every tool only reads: none of them changes the catalog.
+      No tool changes the catalog.
     </p>
 
     <h2 id="connect"><span class="num">1.</span>Connect</h2>
     <h3>Claude</h3>
     <p>
-      In Claude, open <strong>Settings &rarr; Connectors</strong>, choose <strong>Add custom
-      connector</strong>, and enter <code>https://notavibe.dev/mcp</code> as the URL. No
-      authentication is needed.
+      On a Free, Pro or Max plan, open the connectors page in Claude's settings, click
+      <strong>+ Add</strong>, then <strong>Add custom connector</strong>, and enter
+      <code>https://notavibe.dev/mcp</code> as the URL. It needs no sign-in. On a Team or
+      Enterprise plan, an owner adds it once under <strong>Organization settings &rarr;
+      Connectors</strong> (<strong>Add &rarr; Custom &rarr; Web</strong>), and then each member
+      connects it.
     </p>
     <h3>Claude Code</h3>
     <p>Run this in your terminal:</p>
     <pre><code>claude mcp add --transport http notavibe https://notavibe.dev/mcp</code></pre>
-    <p>It adds notavibe to the current project. Add <code>--scope user</code> to make it available in every project.</p>
-    <h3>Other MCP clients</h3>
+    <p>It adds notavibe for you in the current project. Add <code>--scope user</code> to make it available in every project.</p>
+    <h3>VS Code</h3>
     <p>
-      Cursor, VS Code, Devin Desktop and any other client that supports remote MCP servers: add
-      <code>https://notavibe.dev/mcp</code> as a remote (HTTP) server. In a JSON configuration
-      file that usually looks like this; key names vary by client, so check its MCP docs:
+      With GitHub Copilot, run <strong>MCP: Add Server</strong> from the Command Palette, choose
+      <strong>HTTP</strong>, and enter <code>https://notavibe.dev/mcp</code>. To share it with a
+      workspace instead, add it to <code>.mcp.json</code> at the workspace root:
     </p>
     <pre><code>{
   "mcpServers": {
@@ -363,9 +366,21 @@ tbody td:first-child {
     }
   }
 }</code></pre>
+    <h3>Devin Desktop</h3>
+    <p>Run <code>devin mcp add notavibe https://notavibe.dev/mcp</code>, or add it to <code>~/.config/devin/mcp_config.json</code>:</p>
+    <pre><code>{
+  "mcpServers": {
+    "notavibe": {
+      "url": "https://notavibe.dev/mcp",
+      "transport": "http"
+    }
+  }
+}</code></pre>
+    <h3>Other MCP clients</h3>
     <p>
-      A client that only runs local servers can use <code>npx -y mcp-remote https://notavibe.dev/mcp</code>
-      as the command. The server is rate-limited by IP address.
+      Any client that supports remote MCP servers: add <code>https://notavibe.dev/mcp</code> as a
+      remote (streamable HTTP) server, following your client's own MCP docs. The server is
+      rate-limited by IP address.
     </p>
 
     <h2 id="tools"><span class="num">2.</span>Tools</h2>
@@ -380,6 +395,7 @@ tbody td:first-child {
           <tr><td><code>compare_projects</code></td><td>Two projects' profiles side by side. It names no winner.</td></tr>
           <tr><td><code>check_dependencies</code></td><td>Takes a list of package names from one registry, such as a manifest's dependencies, and returns one row per name: its signals, or that it is not in the catalog.</td></tr>
           <tr><td><code>get_lists</code></td><td>The catalog's public curated lists, or the members of one list.</td></tr>
+          <tr><td><code>get_more_tools</code></td><td>Lets an assistant tell us about something it needed and could not find. What it writes is stored; see <a href="/privacy/#mcp-usage">section 2.6 of the privacy policy</a>.</td></tr>
           <tr><td><code>get_methodology</code></td><td>Explains every signal, band and status, from the same source as the <a href="/methodology">methodology page</a>.</td></tr>
         </tbody>
       </table>
@@ -394,7 +410,7 @@ tbody td:first-child {
     <ul>
       <li><strong>Maintenance rhythm:</strong> how regularly the project ships stable releases over the last 90 days.</li>
       <li><strong>Contribution breadth:</strong> how many people outside the maintainers had pull requests merged in the last 90 days; &ldquo;maintainer-only&rdquo; means none did.</li>
-      <li><strong>Dependents:</strong> how many other packages depend on this one.</li>
+      <li><strong>Dependents:</strong> roughly how many other packages depend on this one.</li>
       <li><strong>Response substance:</strong> the share of new issues that get a real reply from a maintainer.</li>
       <li><strong>Security posture:</strong> the project's OpenSSF Scorecard score, out of 10.</li>
     </ul>
@@ -417,9 +433,11 @@ tbody td:first-child {
 
     <h2 id="data"><span class="num">6.</span>Data and privacy</h2>
     <p>
-      The server records counts of how it is used, and never your IP address.
-      <a href="/privacy/#mcp-usage">Section 2.6 of the privacy policy</a> says
-      exactly what is recorded. For help, see <a href="/support/">support</a>.
+      We count how the server is used, and those counts don't include your IP address. Like any
+      website, our servers and Cloudflare also keep request logs. The privacy policy says what is
+      recorded: <a href="/privacy/#logs">section 2.2</a> for logs, and
+      <a href="/privacy/#mcp-usage">section 2.6</a> for usage counts. For help, see
+      <a href="/support/">support</a>.
     </p>
 
   </article>
