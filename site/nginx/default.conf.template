@@ -130,6 +130,19 @@ server {
         if ($request_method !~ ^(GET|HEAD)$) { return 404; }
         include /etc/nginx/conf.d/app-proxy.inc;
     }
+    # The maintainer's account page and account deletion, under the same switch as claiming.
+    location = /account {
+        if ($request_method !~ ^(GET|HEAD)$) { return 404; }
+        include /etc/nginx/conf.d/app-proxy.inc;
+    }
+    location = /account/delete {
+        if ($request_method !~ ^(GET|HEAD|POST)$) { return 404; }
+        include /etc/nginx/conf.d/app-proxy.inc;
+    }
+    location = /account/deleted {
+        if ($request_method !~ ^(GET|HEAD)$) { return 404; }
+        include /etc/nginx/conf.d/app-proxy.inc;
+    }
     location ~ ^/[^/]+/[^/]+/claim$ {
         if ($request_method !~ ^(GET|HEAD|POST)$) { return 404; }
         include /etc/nginx/conf.d/app-proxy.inc;
