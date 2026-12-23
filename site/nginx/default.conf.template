@@ -121,6 +121,11 @@ server {
         if ($request_method != POST) { return 404; }
         include /etc/nginx/conf.d/app-proxy.inc;
     }
+    # Sign out everywhere.
+    location = /auth/logout/all {
+        if ($request_method != POST) { return 404; }
+        include /etc/nginx/conf.d/app-proxy.inc;
+    }
     location = /claim {
         if ($request_method !~ ^(GET|HEAD)$) { return 404; }
         include /etc/nginx/conf.d/app-proxy.inc;
