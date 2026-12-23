@@ -1,8 +1,8 @@
 # notavibe
 
 > Ranks open-source JavaScript, TypeScript, Python, Rust and Go projects published
-> to npm, PyPI, crates.io and the Go module proxy on maintenance, not popularity. Five sourced signals per project — release
-> cadence, contributor breadth, adoption, maintainer responses, and security
+> to npm, PyPI, crates.io and the Go module proxy on maintenance, not popularity. Five sourced signals per project — maintenance
+> rhythm, contribution breadth, dependents, response substance, and security
 > posture — each shown as a named band with its data source and fetch date. No
 > composite score. Exposed as an MCP server so coding assistants can ground
 > dependency recommendations in real data.
