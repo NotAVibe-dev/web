@@ -592,6 +592,39 @@ tbody td:first-child {
       keeping the catalog accurate.
     </p>
 
+    <h3 id="claims">2.9 Maintainer sign-in and claims</h3>
+    <p>
+      A maintainer can claim their project's page by signing in with GitHub. Signing in is only
+      for that: you never need an account to read this site. A page can be claimed only if it is
+      already in our catalog; a claim never creates one.
+    </p>
+    <p>
+      When you sign in, GitHub tells us your numeric GitHub account ID, your username, your display
+      name and the address of your avatar image if you have them, and one email address: your
+      public profile email, or otherwise your primary verified email. We ask GitHub only for
+      permission to read your profile and your email addresses. When you claim a page, we use that
+      sign-in once, to check with GitHub that you have admin access to the repository. We then
+      discard it: we never store or log your GitHub access token.
+    </p>
+    <p>
+      For each claim we keep the repository's numeric ID, its owner's ID, the name it had when you
+      claimed it, your account, when it was verified, and a record of each verification check
+      (when it ran, how, and the access GitHub reported). If you tell us how you heard about us when
+      you sign up, we keep that too, and we record the steps of the claim flow you go through.
+    </p>
+    <p>
+      We email you when you first sign in, when your first claim is verified, and when something
+      changes about a claim, for example if its verification lapses or it is revoked. These emails
+      are sent by <strong>Resend</strong> from <code>no-reply@notavibe.dev</code> (section 5). Your
+      account and your claims are stored in our application's database on Oracle Cloud
+      Infrastructure in Frankfurt.
+    </p>
+    <p class="basis">
+      <b>Lawful basis:</b> performance of a contract (Article 6(1)(b)) &mdash; verifying and keeping
+      the claim you asked for. For the record of past claims and checks, legitimate interests
+      (Article 6(1)(f)) &mdash; being able to show who verified a page, and when.
+    </p>
+
     <h2 id="what-we-do-not"><span class="num">3.</span>What we do not collect</h2>
     <p>
       We do not collect special-category data as defined in Article 9 of the GDPR — nothing
@@ -600,15 +633,15 @@ tbody td:first-child {
       decision-making. We do not sell personal data, and we have never sold personal data.
     </p>
     <p>
-      There are no accounts on this site, so there is nothing to sign in to and no profile
-      attached to you. notavibe is a tool for professional software developers and the
+      You don't need an account to read this site. The only accounts are for maintainers who sign
+      in with GitHub to claim a page (section 2.9). notavibe is a tool for professional software developers and the
       organisations that employ them; it is not directed at children, and we do not knowingly
       collect personal data from anyone under 16.
     </p>
 
     <h2 id="cookies"><span class="num">4.</span>Cookies and local storage</h2>
     <p>
-      <strong>We set one cookie of our own, and only if you accept it</strong> — the product
+      <strong>For readers, we set one cookie of our own, and only if you accept it</strong> — the product
       analytics cookie described in section 2.4. It holds a random identifier, it is scoped to
       <code>notavibe.dev</code> alone, and it exists for one purpose: telling a returning
       reader from a new one. PostHog keeps a copy of the same identifier in this site's local
@@ -644,6 +677,15 @@ tbody td:first-child {
       for consent for it; nothing is stored if you never use the form.
     </p>
     <p>
+      If you sign in to claim a page (section 2.9), we set a sign-in cookie, <code>session</code>.
+      It holds a random token (we store only a fingerprint of it), it is sent only to
+      <code>notavibe.dev</code> and only over HTTPS, scripts on the page can't read it, and it lasts
+      7 days or until you sign out. While you sign in, two more cookies, <code>oauth_state</code>
+      and <code>oauth_return</code>, protect the sign-in and say where to return you; each is used
+      once and expires after 10 minutes. Signing in can't work without them, so we don't ask for
+      consent for them, and readers who never sign in never get them.
+    </p>
+    <p>
       Our content delivery network may set a strictly necessary cookie of its own for bot
       detection and security. We do not control its contents and we do not read it.
     </p>
@@ -652,7 +694,7 @@ tbody td:first-child {
     <p>
       We do not sell or rent personal data, and we do not share it for anyone else's marketing.
       We do use a small number of service providers to run this site. Each of them acts as a
-      processor under an agreement with us:
+      processor under an agreement with us, except GitHub, as noted in its row:
     </p>
     <div class="table-wrap" tabindex="0" role="region" aria-label="Service providers">
       <table>
@@ -670,7 +712,7 @@ tbody td:first-child {
           </tr>
           <tr>
             <td>Resend</td>
-            <td>Sends our email, and stores the waitlist addresses described in section 2.1. It also sends the emails about correction and removal requests described in section 2.8, and keeps a log of each one, including its content, for up to 30 days. <strong>Your data is stored in the United States</strong>; the transfer is covered by Resend's data processing addendum, with the EU Standard Contractual Clauses and the UK addendum, as described in section 6.</td>
+            <td>Sends our email, and stores the waitlist addresses described in section 2.1. It also sends the emails about correction and removal requests described in section 2.8 and about claims described in section 2.9, and keeps a log of each one, including its content, for up to 30 days. <strong>Your data is stored in the United States</strong>; the transfer is covered by Resend's data processing addendum, with the EU Standard Contractual Clauses and the UK addendum, as described in section 6.</td>
           </tr>
           <tr>
             <td>Anthropic</td>
@@ -687,6 +729,10 @@ tbody td:first-child {
           <tr>
             <td>Anthropic and Discord (staff tools)</td>
             <td>Our staff use AI tooling from Anthropic and a team chat bot on Discord for quality checks and internal questions. Both can receive public catalog text, including the account names that appear in repository addresses (section 2.7). <strong>Both process it in the United States</strong>; see section 6.</td>
+          </tr>
+          <tr>
+            <td>GitHub</td>
+            <td>Sign-in for maintainers who claim a page (section 2.9): it tells us who you are and confirms your access to the repository. GitHub holds your GitHub account under its own terms; we have no separate data processing agreement with it.</td>
           </tr>
           <tr>
             <td>Google</td>
@@ -775,6 +821,22 @@ tbody td:first-child {
           <tr>
             <td>Emails about a request (acknowledgement, confirmation link)</td>
             <td>Our record of each email, including your address, is deleted 7 days after it is sent. Resend, which sends them, keeps its log of each email, including its content, for up to 30 days, then deletes it.</td>
+          </tr>
+          <tr>
+            <td>Maintainer account (GitHub ID, username, display name, email, avatar address)</td>
+            <td>Until you delete your account.</td>
+          </tr>
+          <tr>
+            <td>Sign-in sessions</td>
+            <td>7 days, or until you sign out; signing out everywhere ends all of them.</td>
+          </tr>
+          <tr>
+            <td>Claims and their verification record</td>
+            <td>Kept as a permanent record of who verified a page, and when, also after a claim ends.</td>
+          </tr>
+          <tr>
+            <td>How you heard about us, and the claim-flow steps</td>
+            <td>90 days, then deleted.</td>
           </tr>
           <tr>
             <td>Catalog data about packages and repositories</td>
