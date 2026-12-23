@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 // Stamp the commit SHA onto every local .js/.css URL in every page under frontend/, as ?v=<sha12>.
-// Used by the Pages deploy (deploy.yml) and the site image (site-image.yml), so both serve the same
-// bytes. Why it exists: see the comment above the step in deploy.yml. Reads SHA from the environment.
+// Run by site-image.yml before the image is built. Reads SHA from the environment.
+//
+// Why: Cloudflare caches .js/.css at the edge (a ?v= URL for a year), while HTML is not edge-cached.
+// Without a new URL per deploy, new HTML would point at asset URLs the edge still answers from its
+// old copy: new page, old code. Every .html under frontend/ is rewritten, not just the home page.
+// The rewrite happens in the build, never in the repo, so no ?v= is ever committed (see #16, #24).
 const fs = require("fs");
 const path = require("path");
 const v = (process.env.SHA || "dev").slice(0, 12);

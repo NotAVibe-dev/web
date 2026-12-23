@@ -18,8 +18,8 @@
 //             and the same with PostHog's script host blocked
 // Exits 1 if any check fails.
 //
-// The CSP is read from infra's Worker (app-proxy/src/index.mjs, SITE_CSP), which is what
-// notavibe.dev actually sends. Set INFRA_DIR if the infra checkout is not at ../infra.
+// The CSP is read from the site container's nginx config (site/nginx/default.conf.template, the
+// $site_csp map), which is what notavibe.dev actually sends.
 // upgrade-insecure-requests is dropped locally because the test server is plain http.
 //
 // Uses the installed Google Chrome (CHECK_CHANNEL=chrome). Set CHECK_CHANNEL=chromium
@@ -37,8 +37,7 @@ import { chromium } from "playwright-core";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FRONT = path.join(ROOT, "frontend");
 const PAGES = { "/": "index.html", "/privacy/": "privacy/index.html", "/brand/": "brand/index.html" };
-const INFRA_DIR = process.env.INFRA_DIR || path.resolve(ROOT, "../infra");
-const CSP_SOURCE = path.join(INFRA_DIR, "app-proxy/src/index.mjs");
+const CSP_SOURCE = path.join(ROOT, "site/nginx/default.conf.template");
 // Docker Hub's official image via its ECR Public mirror; only used when the local java is older than 17.
 const NU_JAVA_IMAGE = "public.ecr.aws/docker/library/eclipse-temurin:17-jre";
 const NU_PUBLIC = "https://validator.w3.org/nu/?out=json";
@@ -60,10 +59,9 @@ const log = (msg) => console.log(msg);
 
 function siteCsp() {
   const src = fs.readFileSync(CSP_SOURCE, "utf8");
-  const m = src.match(/const SITE_CSP = \[([\s\S]*?)\]\.join\("; "\);/);
-  if (!m) throw new Error(`SITE_CSP not found in ${CSP_SOURCE}`);
-  return [...m[1].matchAll(/"([^"]+)"/g)].map((d) => d[1])
-    .filter((d) => d !== "upgrade-insecure-requests").join("; ");
+  const m = src.match(/map "\$site_is_html:\$site_path" \$site_csp \{[\s\S]*?"~\^1:" "([^"]+)";/);
+  if (!m) throw new Error(`the $site_csp map was not found in ${CSP_SOURCE}`);
+  return m[1].split("; ").filter((d) => d !== "upgrade-insecure-requests").join("; ");
 }
 
 // ── 1. links ───────────────────────────────────────────────────────────────
