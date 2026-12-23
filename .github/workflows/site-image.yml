@@ -14,6 +14,7 @@ on:
       - 'site/**'
       - '.github/scripts/**'
       - '.github/workflows/site-image.yml'
+      - 'bin/route-check.sh'
   push:
     branches: [main]
     paths:
@@ -21,6 +22,7 @@ on:
       - 'site/**'
       - '.github/scripts/**'
       - '.github/workflows/site-image.yml'
+      - 'bin/route-check.sh'
 
 permissions:
   contents: read
@@ -33,6 +35,17 @@ env:
   IMAGE: ghcr.io/notavibe-dev/site
 
 jobs:
+  # Which paths the public site forwards to the app: fails if a location is added or widened
+  # without updating bin/route-check.sh. Builds its own image locally; nothing is pushed.
+  routes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Route check
+        run: bin/route-check.sh
+
   image:
     runs-on: ubuntu-latest
     permissions:
