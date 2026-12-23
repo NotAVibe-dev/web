@@ -54,8 +54,8 @@ run and fails (exit 1) on any of:
 - **csp**: a `securitypolicyviolation` while each page loads under the site's
   Content-Security-Policy, enforced, in both themes, with the waitlist field focused (so
   Turnstile loads; PostHog loads under the CSP in the consent check below). The policy is read from
-  `../infra/app-proxy/src/index.mjs` (`SITE_CSP`), the Worker that sends it on
-  notavibe.dev; set `INFRA_DIR` if infra is checked out elsewhere.
+  `site/nginx/default.conf.template` (the `$site_csp` map), the nginx config that sends it
+  on notavibe.dev.
 - **hosts**: a request to a third-party host outside the allowed list (Turnstile and
   PostHog), or any font loaded from another site.
 - **axe**: a WCAG 2 A/AA violation from axe-core, in both themes.
@@ -86,7 +86,7 @@ frontend/
 ├─ design-system/voltagent/   # VoltAgent design-system bundle (components + tokens)
 ├─ design-notes/              # hashicorp.DESIGN.md — design intent, in prose
 └─ favicon.svg · favicon.ico · favicon-16/32.png · apple-touch-icon.png
-   og.svg · og.png · robots.txt · CNAME
+   og.svg · og.png · robots.txt
 ```
 
 The icons and the share card are all the same mark — a logical NOT (¬), drawn in
@@ -107,11 +107,18 @@ needs a network connection to render.
 
 ## Deploy
 
-`.github/workflows/deploy.yml` publishes `frontend/` to GitHub Pages on every push to
-`main` that touches it. There is no build. `workflow_dispatch` re-deploys without a
-code change.
+notavibe.dev is served from the `site` container on Oracle's Kubernetes cluster (OKE) in
+Frankfurt, behind Cloudflare. `site/Dockerfile` bakes `frontend/` into an nginx image, and
+`site/nginx/` routes the app's paths (`/mcp`, `/request`, `/methodology`, project pages and
+so on) to the app, and serves everything else as the static site with its security headers.
 
-`sitemap.xml` is **generated at deploy** by `.github/scripts/generate-sitemap.js`
+`.github/workflows/site-image.yml` builds it for linux/arm64. A pull request only builds. A
+push to `main` that touches `frontend/`, `site/` or `.github/scripts/` pushes
+`ghcr.io/notavibe-dev/site:<sha>` and prints its digest. Infra deploys by digest, so a
+merge goes live only when infra rolls that digest out. `bin/site-parity.sh A B` compares
+two deployments path by path.
+
+`sitemap.xml` is **generated at build** by `.github/scripts/generate-sitemap.js`
 and is not committed — that is why you won't find it in the tree. It lists every
 page that doesn't declare `noindex`, uses each page's own `<link rel="canonical">`
 as its `<loc>`, and takes `lastmod` from that file's last commit. Run it the way CI
@@ -119,10 +126,10 @@ does to see what would ship: `node .github/scripts/generate-sitemap.js`. It need
 Node 18.17+ and refuses to run on anything older — on Node 14 the recursive
 directory walk is silently ignored and the sitemap would omit `privacy/`.
 
-The zone is proxied through Cloudflare, whose edge caches assets for 4h, so the
-workflow stamps `?v=<sha>` onto every local `.js`/`.css` reference in every page at
-deploy time. That is why a deploy is never masked by the edge cache, and why no asset
-URL should be hand-versioned.
+Cloudflare caches assets at the edge, so `.github/scripts/cache-bust.js` stamps
+`?v=<sha>` onto every local `.js`/`.css` reference in every page at build time. That
+is why a deploy is never masked by the edge cache, and why no asset URL should be
+hand-versioned.
 
-Infrastructure — DNS, TLS, the Cloudflare zone, Pages settings — is **not** managed
+Infrastructure — DNS, TLS, the Cloudflare zone, the cluster and its deployment — is **not** managed
 here. It lives in `NotAVibe-dev/infra`; see `CLAUDE.md`.

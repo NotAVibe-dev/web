@@ -5,7 +5,7 @@ name: Site image
 # - On a pull request it only builds, to prove the image still builds. Nothing is pushed.
 # - On a push to main it pushes ghcr.io/notavibe-dev/site:<sha> (and :main), attests build provenance,
 #   and prints the digest; infra deploys by digest only.
-# The Pages deploy (deploy.yml) keeps running alongside until the cutover.
+# This is the site's only deploy path: GitHub Pages was retired on 2026-12-23.
 on:
   workflow_dispatch:
   pull_request:
@@ -41,12 +41,13 @@ jobs:
       id-token: write      # sign the provenance attestation
       attestations: write  # store it
     steps:
-      # Full history, as in deploy.yml: the sitemap's lastmod comes from each page's last commit.
+      # Full history: the sitemap's lastmod comes from each page's own last commit, and a shallow
+      # checkout would report the build commit for all of them.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      # The same two steps the Pages deploy runs, so the image serves the same bytes.
+      # frontend/ is served as-is apart from these two build-time steps.
       - name: Cache-bust frontend asset URLs
         env:
           SHA: ${{ github.sha }}
