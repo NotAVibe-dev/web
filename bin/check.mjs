@@ -36,7 +36,7 @@ import { chromium } from "playwright-core";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FRONT = path.join(ROOT, "frontend");
-const PAGES = { "/": "index.html", "/privacy/": "privacy/index.html", "/brand/": "brand/index.html" };
+const PAGES = { "/": "index.html", "/privacy/": "privacy/index.html", "/brand/": "brand/index.html", "/docs/": "docs/index.html", "/support/": "support/index.html" };
 const CSP_SOURCE = path.join(ROOT, "site/nginx/default.conf.template");
 // Docker Hub's official image via its ECR Public mirror; only used when the local java is older than 17.
 const NU_JAVA_IMAGE = "public.ecr.aws/docker/library/eclipse-temurin:17-jre";
