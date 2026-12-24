@@ -107,6 +107,51 @@ server {
         include /etc/nginx/conf.d/app-proxy.inc;
     }
 
+    # Maintainer sign-in and claiming (P-17). Exact paths and methods only: anything else under these
+    # names stays the site's 404. The app keeps all of it off until PUBLIC_CLAIM_ENABLED is set.
+    location = /auth/github/login {
+        if ($request_method !~ ^(GET|HEAD)$) { return 404; }
+        include /etc/nginx/conf.d/app-proxy.inc;
+    }
+    location = /auth/github/callback {
+        if ($request_method !~ ^(GET|HEAD)$) { return 404; }
+        include /etc/nginx/conf.d/app-proxy.inc;
+    }
+    location = /auth/logout {
+        if ($request_method != POST) { return 404; }
+        include /etc/nginx/conf.d/app-proxy.inc;
+    }
+    # Sign out everywhere.
+    location = /auth/logout/all {
+        if ($request_method != POST) { return 404; }
+        include /etc/nginx/conf.d/app-proxy.inc;
+    }
+    location = /claim {
+        if ($request_method !~ ^(GET|HEAD)$) { return 404; }
+        include /etc/nginx/conf.d/app-proxy.inc;
+    }
+    # The maintainer's account page and account deletion, under the same switch as claiming.
+    location = /account {
+        if ($request_method !~ ^(GET|HEAD)$) { return 404; }
+        include /etc/nginx/conf.d/app-proxy.inc;
+    }
+    location = /account/delete {
+        if ($request_method !~ ^(GET|HEAD|POST)$) { return 404; }
+        include /etc/nginx/conf.d/app-proxy.inc;
+    }
+    location = /account/deleted {
+        if ($request_method !~ ^(GET|HEAD)$) { return 404; }
+        include /etc/nginx/conf.d/app-proxy.inc;
+    }
+    location ~ ^/[^/]+/[^/]+/claim$ {
+        if ($request_method !~ ^(GET|HEAD|POST)$) { return 404; }
+        include /etc/nginx/conf.d/app-proxy.inc;
+    }
+    location ~ ^/[^/]+/[^/]+/claim/check$ {
+        if ($request_method !~ ^(GET|HEAD)$) { return 404; }
+        include /etc/nginx/conf.d/app-proxy.inc;
+    }
+
     # A project page, /{owner}/{repo}: a site file wins if there is one (e.g. /styles/x.css), otherwise
     # the app answers. Only GET and HEAD look at the site first; other methods go straight to the app.
     location ~ ^/[^/]+/[^/]+/?$ {
