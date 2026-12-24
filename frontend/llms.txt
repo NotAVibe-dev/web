@@ -31,7 +31,7 @@
   - `get_lists`: the public curated lists, or the members of one list
   - `get_methodology`: what each signal measures, with its bands and cut-points, from the same source as the methodology page
   - `check_dependencies`: look up to 100 npm, PyPI or crates.io package names or Go module paths in one call and get one row per name
-  - `get_more_tools`: tell the maintainers about a capability the other tools are missing
+  - `report_missing_capability`: tell the maintainers what kind of capability the other tools are missing, as one category from a fixed list (no free text)
 
 ## Notes for agents
 

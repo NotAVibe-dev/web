@@ -329,7 +329,7 @@ tbody td:first-child {
 
   <article>
     <h1>Docs</h1>
-    <p class="updated">Last updated: 23 December 2026</p>
+    <p class="updated">Last updated: 24 December 2026</p>
 
     <p class="intro">
       notavibe is a hosted MCP server that tells your AI assistant how well an open-source
@@ -387,16 +387,16 @@ tbody td:first-child {
     <div class="table-wrap" tabindex="0" role="region" aria-label="MCP tools">
       <table>
         <thead>
-          <tr><th scope="col">Tool</th><th scope="col">What it does</th></tr>
+          <tr><th scope="col">Tool</th><th scope="col">Title</th><th scope="col">What it does</th></tr>
         </thead>
         <tbody>
-          <tr><td><code>search_projects</code></td><td>Finds projects by name, by what they do or by category, with filters such as ecosystem.</td></tr>
-          <tr><td><code>get_project</code></td><td>The full health profile of one package or repository, by package name or by repository, including whether it is deprecated or archived.</td></tr>
-          <tr><td><code>compare_projects</code></td><td>Two projects' profiles side by side. It names no winner.</td></tr>
-          <tr><td><code>check_dependencies</code></td><td>Takes a list of package names from one registry, such as a manifest's dependencies, and returns one row per name: its signals, or that it is not in the catalog.</td></tr>
-          <tr><td><code>get_lists</code></td><td>The catalog's public curated lists, or the members of one list.</td></tr>
-          <tr><td><code>get_more_tools</code></td><td>Lets an assistant tell us about something it needed and could not find. What it writes is stored; see <a href="/privacy/#mcp-usage">section 2.6 of the privacy policy</a>.</td></tr>
-          <tr><td><code>get_methodology</code></td><td>Explains every signal, band and status, from the same source as the <a href="/methodology">methodology page</a>.</td></tr>
+          <tr><td><code>search_projects</code></td><td>Search projects</td><td>Finds projects by name, by what they do or by category, with filters such as ecosystem. It returns 20 results at a time unless asked for up to 100.</td></tr>
+          <tr><td><code>get_project</code></td><td>Get a project&rsquo;s health profile</td><td>The full health profile of one package or repository, by package name or by repository, including whether it is deprecated or archived.</td></tr>
+          <tr><td><code>compare_projects</code></td><td>Compare two projects</td><td>Two projects' profiles side by side. It names no winner.</td></tr>
+          <tr><td><code>check_dependencies</code></td><td>Check a dependency list</td><td>Takes a list of package names from one registry, such as a manifest's dependencies, and returns one row per name: its signals, or that it is not in the catalog.</td></tr>
+          <tr><td><code>get_lists</code></td><td>Get curated lists</td><td>The catalog's public curated lists, or the members of one list.</td></tr>
+          <tr><td><code>report_missing_capability</code></td><td>Report a missing capability</td><td>Lets an AI assistant tell us which kind of question our tools couldn't answer. It sends one category from a fixed list and no free text; see <a href="/privacy/#mcp-usage">section 2.6 of the privacy policy</a>.</td></tr>
+          <tr><td><code>get_methodology</code></td><td>Get the methodology</td><td>Explains every signal, band and status, from the same source as the <a href="/methodology">methodology page</a>.</td></tr>
         </tbody>
       </table>
     </div>
