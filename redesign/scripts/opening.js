@@ -19,7 +19,7 @@
     var front = N.book(b, 'cover'); front.tabIndex = -1; front.removeAttribute('data-book');
     var close = make('button', 'nv-btn nv-btn--secondary nv-btn--compact', 'Back to the shelves'); close.type = 'button';
     var left = make('div', '', [make('div', 'nv-card__owner', b.s), make('h2', 'nv-lift__name nv-lift__name--' + (n <= 5 ? 'short' : n <= 8 ? 'medium' : n <= 10 ? 'long' : 'longest'), name), make('dl', 'nv nv-facts', about),
-      make('div', 'nv-card__actions', [link('Check it out', 'sign-in-to-save.html?book=' + b.s, 'nv-btn nv-btn--primary'), link('Read the full page', N.pageOf(b))])]);
+      make('div', 'nv-card__actions', [link('Save', 'sign-in-to-save.html?book=' + b.s, 'nv-btn nv-btn--primary'), link('Read the full page', N.pageOf(b))])]);
     var right = make('section', 'nv-open__page', [make('h2', 'nv-lift__head', 'How it’s looked after'), make('p', 'nv-lift__note', 'Dots show where a reading sits on its own scale. They aren’t a grade.'),
       make('dl', 'nv nv-readings', [reading('Maintenance rhythm', S.rhythm, b.r), reading('Contribution breadth', S.contrib, b.c), reading('Dependents', S.dep, b.dep), reading('Response substance', S.resp, b.resp), reading('Security posture', S.secu, b.secu)])]);
     var leaf = make('div', 'nv-lift__leaf', [
@@ -30,7 +30,7 @@
     var open = make('article', 'nv-open', make('div', 'nv-open__pages', [make('section', 'nv-open__page', left), right]));
     var room = make('div', 'nv-lift__room'), bar = make('div', 'nv-lift__bar', close), stage = make('div', 'nv-lift__stage', [open, leaf]);
     var box = make('div', 'nv nv-lift nv-' + b.l, [room, make('div', 'nv-lift__in', [bar, stage])]);
-    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', name + ', open book'); box.tabIndex = -1;
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', name + ', package page'); box.tabIndex = -1;
     return { box: box, room: room, bar: bar, stage: stage, open: open, leaf: leaf, left: left, close: close };
   }
 

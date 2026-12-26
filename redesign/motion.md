@@ -8,7 +8,7 @@ Things move the way they would in a library. Books are put down, turned and open
 | Turn | A picked spine slides out and turns face out, while the last one tucks back in | 1000ms, tuck 380ms |
 | Lift | A book facing out is picked. It floats up, comes forward and opens into its page. Closing plays it backwards, faster | 2600ms |
 | Deal | A library card changes to another package | 320ms |
-| Stamp | A book is checked out. "My shelf" then hops | 260ms |
+| Stamp | A package is saved. "My shelf" then hops | 260ms |
 | Open | A project page loads and the left page swings open | 640ms |
 | Count | Dots fill in from the left, 70ms apart | 220ms each |
 | Press | A button goes down 3px | 80ms |

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Docs | notavibe</title>
+<link rel="icon" href="logo/notavibe-mark-small.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/components.css">
+<link rel="stylesheet" href="styles/pages.css">
+<script src="scripts/site.js" defer></script>
+</head>
+<body>
+<div class="page-docs body u-min-h-100vh u-flex u-dir-column u-bg-paper u-color-ink">
+<div class="nv">
+<header class="nv-header"><a class="nv-logo" href="index.html"><svg aria-hidden="true" class="nv-mark" viewBox="4 4 64 64"><path d="M7 9h32a26 26 0 0 1 26 26v28H53V36a17 17 0 0 0-34 0v27H7z" fill="#ffd34d" stroke="#25271f" stroke-linejoin="round" stroke-width="4"></path><path d="M19 63V36a17 17 0 0 1 34 0v27z" fill="#25271f"></path><path d="M21.5 63V36.5a14.5 14.5 0 0 1 29 0V63z" fill="#a8d672"></path><path d="M19 63h34" fill="none" stroke="#25271f" stroke-width="4"></path><g fill="#fffef9" stroke="#25271f" stroke-width="2.8"><circle cx="29.5" cy="39" r="6.4"></circle><circle cx="42.5" cy="39" r="6.4"></circle></g><g fill="#25271f"><circle cx="30.8" cy="39.8" r="2.9"></circle><circle cx="43.8" cy="39.8" r="2.9"></circle></g></svg>notavibe</a>
+<nav aria-label="Main"><a href="shelves.html">Shelves</a><a href="docs.html">Docs</a></nav>
+<div class="nv-header__end"><a href="sign-in.html">Sign in</a></div></header></div>
+<main class="wrap doc">
+<div class="doc__head">
+<h1 class="title">Docs</h1>
+<p class="u-m-10-0-0 u-color-ink-muted">Last updated: 24 December 2026</p>
+<p class="lead u-mt-18 u-max-w-64ch">
+      notavibe is a hosted MCP server that tells your AI assistant how well an open-source
+      package is maintained, from public sources. It lives at <code>https://notavibe.dev/mcp</code>
+      (streamable HTTP). There is nothing to install, no account and no API key, and it is free.
+      No tool changes the catalog.
+    </p></div>
+<nav aria-label="On this page" class="doc__toc">
+<h2 class="heading-sm">On this page</h2><ol>
+<li><a href="#connect">Connect</a></li>
+<li><a href="#tools">Tools</a></li>
+<li><a href="#signals">The five signals</a></li>
+<li><a href="#not-covered">What notavibe does not cover</a></li>
+<li><a href="#examples">Example prompts</a></li>
+<li><a href="#data">Data and privacy</a></li></ol></nav>
+<article class="doc__text">
+<h2 id="connect"><span>1. </span>Connect</h2>
+<h3>Claude</h3>
+<p>
+      On a Free, Pro or Max plan, open the connectors page in Claude's settings, click
+      <strong>+ Add</strong>, then <strong>Add custom connector</strong>, and enter
+      <code>https://notavibe.dev/mcp</code> as the URL. It needs no sign-in. On a Team or
+      Enterprise plan, an owner adds it once under <strong>Organization settings →
+      Connectors</strong> (<strong>Add → Custom → Web</strong>), and then each member
+      connects it.
+    </p>
+<h3>Claude Code</h3>
+<p>Run this in your terminal:</p>
+<div class="nv"><pre class="nv-code">claude mcp add --transport http notavibe https://notavibe.dev/mcp</pre></div>
+<p>It adds notavibe for you in the current project. Add <code>--scope user</code> to make it available in every project.</p>
+<h3>VS Code</h3>
+<p>
+      With GitHub Copilot, run <strong>MCP: Add Server</strong> from the Command Palette, choose
+      <strong>HTTP</strong>, and enter <code>https://notavibe.dev/mcp</code>. To share it with a
+      workspace instead, add it to <code>.mcp.json</code> at the workspace root:
+    </p>
+<div class="nv"><pre class="nv-code">{
+  "mcpServers": {
+    "notavibe": {
+      "type": "http",
+      "url": "https://notavibe.dev/mcp"
+    }
+  }
+}</pre></div>
+<h3>Devin Desktop</h3>
+<p>Run <code>devin mcp add notavibe https://notavibe.dev/mcp</code>, or add it to <code>~/.config/devin/mcp_config.json</code>:</p>
+<div class="nv"><pre class="nv-code">{
+  "mcpServers": {
+    "notavibe": {
+      "url": "https://notavibe.dev/mcp",
+      "transport": "http"
+    }
+  }
+}</pre></div>
+<h3>Other MCP clients</h3>
+<p>
+      Any client that supports remote MCP servers: add <code>https://notavibe.dev/mcp</code> as a
+      remote (streamable HTTP) server, following your client's own MCP docs. The server is
+      rate-limited by IP address.
+    </p>
+<h2 id="tools"><span>2. </span>Tools</h2>
+<div aria-label="Table" class="nv nv-table" role="region" tabindex="0">
+<table>
+<thead>
+<tr>
+<th scope="col">Tool</th>
+<th scope="col">Title</th>
+<th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr>
+<td><code>search_projects</code></td>
+<td>Search projects</td>
+<td>Finds projects by name, by what they do or by category, with filters such as ecosystem. It returns 20 results at a time unless asked for up to 100.</td></tr>
+<tr>
+<td><code>get_project</code></td>
+<td>Get a project’s health profile</td>
+<td>The full health profile of one package or repository, by package name or by repository, including whether it is deprecated or archived.</td></tr>
+<tr>
+<td><code>compare_projects</code></td>
+<td>Compare two projects</td>
+<td>Two projects' profiles side by side. It names no winner.</td></tr>
+<tr>
+<td><code>check_dependencies</code></td>
+<td>Check a dependency list</td>
+<td>Takes a list of package names from one registry, such as a manifest's dependencies, and returns one row per name: its signals, or that it is not in the catalog.</td></tr>
+<tr>
+<td><code>get_lists</code></td>
+<td>Get curated lists</td>
+<td>The catalog's public curated lists, or the members of one list.</td></tr>
+<tr>
+<td><code>report_missing_capability</code></td>
+<td>Report a missing capability</td>
+<td>Lets an AI assistant tell us which kind of question our tools couldn't answer. It sends one category from a fixed list and no free text; see <a href="privacy.html#mcp-usage">section 2.6 of the privacy policy</a>.</td></tr>
+<tr>
+<td><code>get_methodology</code></td>
+<td>Get the methodology</td>
+<td>Explains every signal, band and status, from the same source as the <a href="methodology.html">methodology page</a>.</td></tr></tbody></table></div>
+<h2 id="signals"><span>3. </span>The five signals</h2>
+<p>
+      Every project carries the same five signals. Each is a named band with its source and fetch
+      date, never a single score, and a signal that cannot be measured says
+      “insufficient data” instead of guessing.
+    </p>
+<ul>
+<li><strong>Maintenance rhythm:</strong> how regularly the project ships stable releases over the last 90 days.</li>
+<li><strong>Contribution breadth:</strong> how many people outside the maintainers had pull requests merged in the last 90 days; “maintainer-only” means none did.</li>
+<li><strong>Dependents:</strong> roughly how many other packages depend on this one.</li>
+<li><strong>Response substance:</strong> the share of new issues that get a real reply from a maintainer.</li>
+<li><strong>Security posture:</strong> the project's OpenSSF Scorecard score, out of 10.</li></ul>
+<p>Every band and cut-point is on the <a href="methodology.html">methodology page</a>.</p>
+<h2 id="not-covered"><span>4. </span>What notavibe does not cover</h2>
+<ul>
+<li><strong>No vulnerability data.</strong> notavibe is not a CVE or advisory scanner. Security posture is a Scorecard read of a project's practices, not a list of known vulnerabilities.</li>
+<li><strong>Four ecosystems only:</strong> packages published to npm, PyPI, crates.io and the Go module proxy. Coverage of each is partial, so a package missing from the catalog says nothing about its health.</li>
+<li><strong>No popularity ranking.</strong> Stars and downloads never set the order.</li></ul>
+<h2 id="examples"><span>5. </span>Example prompts</h2>
+<p>Ask your assistant in your own words; these are a starting point.</p>
+<ul>
+<li>“Is express still maintained? Check it with notavibe.”</li>
+<li>“Compare requests and httpx on package health with notavibe.”</li>
+<li>“Audit these npm dependencies with notavibe: lodash, moment, request.”</li></ul>
+<h2 id="data"><span>6. </span>Data and privacy</h2>
+<p>
+      We count how the server is used, and those counts don't include your IP address. Like any
+      website, our servers and Cloudflare also keep request logs. The privacy policy says what is
+      recorded: <a href="privacy.html#logs">section 2.2</a> for logs, and
+      <a href="privacy.html#mcp-usage">section 2.6</a> for usage counts. For help, see
+      <a href="support.html">support</a>.
+    </p></article></main>
+<div class="nv">
+<footer class="nv-footer">
+<div><span>notavibe, 2026</span><a href="docs.html">Docs</a><a href="support.html">Support</a><a href="privacy.html">Privacy</a><a href="cookies.html">Cookies</a></div></footer></div></div>
+</body>
+</html>

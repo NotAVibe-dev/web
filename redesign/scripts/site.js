@@ -4,13 +4,13 @@
   'use strict';
   var LANG = { js: 'JS/TS', python: 'Python', rust: 'Rust', go: 'Go' };
   var SECTIONS = { validation: 'Validation', db: 'Databases', test: 'Testing', ai: 'AI', web: 'Web frameworks' };
-  var LOCAL = { 'colinhacks/zod': 'project.html', 'left-pad/left-pad': 'project-out-of-print.html', 'json-schema-org/json-schema-spec': 'project-missing-readings.html' };
+  var LOCAL = { 'colinhacks/zod': 'project.html', 'left-pad/left-pad': 'project-deprecated.html', 'json-schema-org/json-schema-spec': 'project-missing-readings.html' };
   var books = window.NV_BOOKS || [], scales = window.NV_SCALES || {};
   var $ = function (q, el) { return (el || document).querySelector(q); };
   var $$ = function (q, el) { return Array.prototype.slice.call((el || document).querySelectorAll(q)); };
   var find = function (slug) { return books.filter(function (b) { return b.s === slug; })[0]; };
   var nameOf = function (b) { return b.s.split('/')[1]; };
-  var pageOf = function (b) { return LOCAL[b.s] || 'https://notavibe.dev/' + b.s; };
+  var pageOf = function (b) { return LOCAL[b.s] || 'package.html?name=' + b.s; };
   var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
 
   function make(tag, cls, kids) {
@@ -116,7 +116,7 @@
   $$('[data-language-filter]').forEach(function (group) {
     var main = group.closest('main'), chips = $$('[data-language]', group), box = $('[data-filter-search] input'), lang = 'all';
     var shelves = $$('.nv-shelf__books', main), count = $$('[role=status]', main).filter(function (p) { return /^Showing/.test(p.textContent.trim()); })[0];
-    var none = shelves.map(function (s) { var p = make('p', 'nv-shelf__empty', 'No books here match. Try another language, or search every shelf.'); p.hidden = true; s.closest('.nv-shelf__scroll').before(p); return p; });
+    var none = shelves.map(function (s) { var p = make('p', 'nv-shelf__empty', 'No packages here match. Try another language, or search every shelf.'); p.hidden = true; s.closest('.nv-shelf__scroll').before(p); return p; });
     function run() {
       var q = box ? box.value.trim().toLowerCase() : '', total = 0, seen = 0;
       shelves.forEach(function (s, i) {
@@ -124,7 +124,7 @@
         $$('[data-book]', s).forEach(function (a) { var ok = (lang === 'all' || a.classList.contains('nv-' + lang)) && a.dataset.book.toLowerCase().indexOf(q) > -1; a.hidden = !ok; total++; if (ok) { hits++; seen++; } });
         none[i].hidden = hits > 0;
       });
-      if (count) count.textContent = 'Showing ' + seen + ' of ' + total + ' books';
+      if (count) count.textContent = 'Showing ' + seen + ' of ' + total + ' packages';
     }
     chips.forEach(function (c) { c.addEventListener('click', function () { lang = c.dataset.language; chips.forEach(function (x) { x.setAttribute('aria-pressed', x === c); }); run(); }); });
     if (box) box.addEventListener('input', run);
@@ -139,9 +139,9 @@
     if ($('[data-my-shelf]')) { if (b.last) rows.push(fact('Last release', scales.last, b.last)); } else if (b.lic !== undefined) rows.push(fact('License', null, b.lic));
     rows.push(fact('Rhythm read on', null, b.d + ' Dec 2026'));
     $('.nv-facts', card).replaceChildren.apply($('.nv-facts', card), rows);
-    $$('a', card).filter(function (a) { return /^Open the book/.test(a.textContent); })[0].href = pageOf(b);
+    $$('a', card).filter(function (a) { return /^Open the package page/.test(a.textContent); })[0].href = pageOf(b);
     [$('.nv-card__body', card), bar && $('.nv-picked__text', bar)].forEach(function (x) { replay(x, 'nv-dealt'); });
-    $$('a', document).filter(function (a) { return /^Check it out/.test(a.textContent); }).forEach(function (a) { a.href = 'sign-in-to-save.html?book=' + b.s; });
+    $$('a', document).filter(function (a) { return /^Save$/.test(a.textContent); }).forEach(function (a) { a.href = 'sign-in-to-save.html?book=' + b.s; });
     if (bar) { $('b', bar).textContent = nameOf(b); $('.nv-picked__text span', bar).textContent = scales.rhythm[b.r].value + ', ' + scales.contrib[b.c].value; $('a', bar).href = pageOf(b); }
     $$('.nv-mono, .code').forEach(function (p) { if (/^Is .+ still maintained\?$/.test(p.textContent)) p.textContent = 'Is ' + nameOf(b) + ' still maintained?'; });
   }
@@ -162,13 +162,13 @@
     });
   });
 
-  /* My shelf: pick a book to see its card, put it back, and undo */
+  /* My shelf: pick a package to see its card, remove it, and undo */
   $$('[data-my-shelf]').forEach(function (main) {
     var now = $('.nv-cover--on', main), lead = $('.lead', main), count = $('.nv-count b'), back = $('[data-put-back]', main), said = make('p', 'row'), gone;
     said.setAttribute('role', 'status'); $('.nv-shelf__head', main).closest('section').parentNode.before(said); said.hidden = true;
     var here = function () { return $$('.nv-shelf__books [data-book]', main).filter(function (a) { return !a.hidden; }); };
     function tidy() {
-      var n = here().length; if (count.textContent !== String(n)) { count.textContent = n; replay(count.parentNode, 'nv-count--bump'); } lead.textContent = plural(n, 'book', 'books') + ' checked out. The same shelf on every device you sign in to.';
+      var n = here().length; if (count.textContent !== String(n)) { count.textContent = n; replay(count.parentNode, 'nv-count--bump'); } lead.textContent = plural(n, 'package', 'packages') + ' saved. The same shelf on every device you sign in to.';
       $$('.nv-shelf__books', main).forEach(function (s) { s.closest('section').hidden = !$$('[data-book]:not([hidden])', s).length; });
       var notice = $('.nv-callout--note', main), dead = here().some(function (a) { return a.dataset.book === 'left-pad/left-pad'; }); if (notice) notice.hidden = !dead;
     }
@@ -183,11 +183,11 @@
     });
   });
 
-  /* The book someone checked out travels along: ?book=owner/name */
+  /* The package someone saved travels along: ?book=owner/name */
   var carried = find(new URLSearchParams(location.search).get('book'));
-  if (carried && /^(Check out |.+ is on your shelf$)/.test($('h1').textContent)) {
-    var saving = /^Check out /.test($('h1').textContent), title = nameOf(carried), card = $('main .nv-card'), row = $('main .nv-shelf__books'), old = $('.nv-cover', row), twin = $$('.nv-cover', row).filter(function (a) { return a !== old && a.dataset.book === carried.s; })[0];
-    $('h1').textContent = saving ? 'Check out ' + title : title + ' is on your shelf'; document.title = $('h1').textContent + ' | notavibe';
+  if (carried && /^(Save |.+ is on your shelf$)/.test($('h1').textContent)) {
+    var saving = /^Save /.test($('h1').textContent), title = nameOf(carried), card = $('main .nv-card'), row = $('main .nv-shelf__books'), old = $('.nv-cover', row), twin = $$('.nv-cover', row).filter(function (a) { return a !== old && a.dataset.book === carried.s; })[0];
+    $('h1').textContent = saving ? 'Save ' + title : title + ' is on your shelf'; document.title = $('h1').textContent + ' | notavibe';
     if (twin) twin.replaceWith(book(find(old.dataset.book), 'cover'));
     var put = book(carried, 'cover'); put.classList.add('nv-shelve'); old.replaceWith(put);
     Object.keys(LANG).forEach(function (l) { card.classList.toggle('nv-' + l, l === carried.l); });
@@ -205,10 +205,10 @@
     var box = $('main input[type=search]'), tally = $('[data-tally]'), none = $('[data-no-match]'), asked = new URLSearchParams(location.search).get('q');
     var search = function () {
       var q = box.value.trim(), hits = q ? books.filter(function (b) { return SECTIONS[b.sec] && b.s.toLowerCase().indexOf(q.toLowerCase()) > -1; }) : [], groups = Object.keys(SECTIONS).map(function (k) { return [k, hits.filter(function (b) { return b.sec === k; })]; }).filter(function (g) { return g[1].length; });
-      results.replaceChildren.apply(results, groups.map(function (g) { return shelf(SECTIONS[g[0]], plural(g[1].length, 'book', 'books'), g[1], function (b) { return scales.rhythm[b.r].value; }); }));
+      results.replaceChildren.apply(results, groups.map(function (g) { return shelf(SECTIONS[g[0]], plural(g[1].length, 'package', 'packages'), g[1], function (b) { return scales.rhythm[b.r].value; }); }));
       results.hidden = !hits.length; none.hidden = !q || hits.length > 0;
-      tally.textContent = !q ? '' : hits.length ? plural(hits.length, 'book', 'books') + ' in ' + plural(groups.length, 'section', 'sections') : 'No matches';
-      if (!none.hidden) { $('h2', none).textContent = 'No book called “' + q + '”'; $('[data-say]', none).textContent = 'Suggest ' + q; }
+      tally.textContent = !q ? '' : hits.length ? plural(hits.length, 'package', 'packages') + ' in ' + plural(groups.length, 'section', 'sections') : 'No matches';
+      if (!none.hidden) { $('h2', none).textContent = 'No package called “' + q + '”'; $('[data-say]', none).textContent = 'Suggest ' + q; }
     };
     if (asked !== null) { box.value = asked; search(); }
     box.addEventListener('input', search);
@@ -226,9 +226,9 @@
       area.replaceChildren.apply(area, groups.map(function (g) { var s = shelf(g[0], '', g[1]); $$('.nv-cover', s).forEach(function (c, i) { if (i > 2) c.replaceWith(book(find(c.dataset.book), 'spine')); }); return s; }));
       if (note) note.textContent = q ? plural(free.length, 'match', 'matches') : hint;
       var row = make('div', 'nv-shelf__books'), caps = make('div', 'nv-shelf__captions');
-      [a, b].forEach(function (s, i) { var x = find(s); if (x) { var c = book(x, 'cover'); c.classList.add('nv-cover--wide'); c.setAttribute('aria-label', 'Remove ' + nameOf(x)); row.append(c); } else row.append(make('div', 'nv-gap', i ? 'Second book' : 'First book')); caps.append(make('span', '', x ? 'Tap to remove' : '\u00a0')); });
+      [a, b].forEach(function (s, i) { var x = find(s); if (x) { var c = book(x, 'cover'); c.classList.add('nv-cover--wide'); c.setAttribute('aria-label', 'Remove ' + nameOf(x)); row.append(c); } else row.append(make('div', 'nv-gap', i ? 'Second package' : 'First package')); caps.append(make('span', '', x ? 'Tap to remove' : '\u00a0')); });
       slots.replaceChildren(row, make('div', 'nv-shelf__plank'), caps);
-      go.disabled = !(a && b); say.textContent = a && b ? nameOf(find(a)) + ' and ' + nameOf(find(b)) + ' are ready.' : a || b ? 'Pick one more book.' : 'Pick two books.';
+      go.disabled = !(a && b); say.textContent = a && b ? nameOf(find(a)) + ' and ' + nameOf(find(b)) + ' are ready.' : a || b ? 'Pick one more package.' : 'Pick two packages.';
     }
     panel.addEventListener('click', function (e) { var x = e.target.closest('[data-book]'); if (!x || !plain(e)) return; e.preventDefault(); if (a) b = x.dataset.book; else a = x.dataset.book; draw(); });
     slots.addEventListener('click', function (e) { var x = e.target.closest('[data-book]'); if (!x) return; e.preventDefault(); if (x.dataset.book === a) a = ''; else b = ''; draw(); });
@@ -237,7 +237,7 @@
     box.addEventListener('input', draw); draw();
   });
 
-  /* Side by side, for any two books: compare.html?a=owner/name&b=owner/name */
+  /* Side by side, for any two packages: compare.html?a=owner/name&b=owner/name */
   $$('[data-compare]').forEach(function (main) {
     var ask = new URLSearchParams(location.search), a = find(ask.get('a')), b = find(ask.get('b')), only = $('[data-only-differences]');
     only.addEventListener('click', function () { var on = only.getAttribute('aria-pressed') !== 'true'; only.setAttribute('aria-pressed', on); $$('[data-same]', main).forEach(function (r) { r.hidden = on; }); });
@@ -269,6 +269,79 @@
     box.addEventListener('input', run);
     $$('[data-section]', form).forEach(function (c, i, all) { c.addEventListener('click', function () { all.forEach(function (x) { x.setAttribute('aria-pressed', x === c); }); $('[data-preview-section]').textContent = c.textContent.trim(); }); });
     form.addEventListener('submit', function (e) { if (box.value.length > max || !box.value.trim()) { e.preventDefault(); box.focus(); } });
+  });
+
+  /* One page for any package: package.html?name=owner/name. Without this script it shows express. */
+  $$('[data-package]').forEach(function (main) {
+    var b = find(new URLSearchParams(location.search).get('name')), pages = $$('.nv-open__page', main), h1 = $('[data-name]', main);
+    if (!b) return;
+    var name = nameOf(b), kind = { validation: ['A validation package', 'validation packages'], db: ['A database package', 'database packages'], test: ['A testing package', 'testing packages'], ai: ['An AI package', 'AI packages'], web: ['A web framework', 'web frameworks'], other: ['A utility package', 'utility packages'] }[b.sec];
+    document.title = name + ' | notavibe'; h1.textContent = name; h1.className = 'book-title ' + h1.className.replace(/\bbook-title\b|\bpkg-name--\w+|\bu-text-\S+/g, '').trim() + ' pkg-name--' + titleSize(name);
+    var crumb = $('nav', main); $('a', crumb).textContent = (SECTIONS[b.sec] || 'Utilities') + ' shelves'; $('a', crumb).href = { db: 'shelves-databases.html', test: 'shelves-testing.html', ai: 'shelves-ai.html', web: 'shelves-web-frameworks.html' }[b.sec] || 'shelves.html'; crumb.lastElementChild.textContent = name;
+    var open = $('.nv-open', main); Object.keys(LANG).forEach(function (l) { open.classList.toggle('nv-' + l, l === b.l); });
+    $('.code', pages[0]).textContent = b.s; $('.lead', pages[0]).textContent = kind[0] + ' for ' + LANG[b.l] + '.';
+    $$('a', pages[0]).forEach(function (a) { if (a.textContent.trim() === 'Save') a.href = 'sign-in-to-save.html?book=' + b.s; });
+    var ask = 'Not looked up for this mockup';
+    $('.nv-facts', pages[0]).replaceChildren(fact('Repository', null, b.s), fact('Section', null, SECTIONS[b.sec] || 'Utilities'), fact('License', null, b.lic || ask), fact('Last release', null, b.last ? scales.last[b.last].value : b.r > 1 ? 'Within 90 days' : ask));
+    $('p', pages[1]).textContent = 'Release rhythm was read on ' + b.d + ' December 2026. Dots show where a reading sits on its own scale. They aren’t a grade, and there is no overall score.';
+    var from = { js: ['npm', 'ecosyste.ms'], python: ['PyPI', 'PyPI'], rust: ['crates.io', 'crates.io'], go: ['GitHub', 'pkg.go.dev'] }[b.l];
+    $('.nv-readings', pages[1]).replaceChildren.apply($('.nv-readings', pages[1]), [['Maintenance rhythm', 'rhythm', b.r, from[0]], ['Contribution breadth', 'contrib', b.c, 'GitHub'], ['Dependents', 'dep', b.dep, from[1]], ['Response substance', 'resp', b.resp, 'GitHub'], ['Security posture', 'secu', b.secu, 'Scorecard']].map(function (x) {
+      var v = x[2] ? scales[x[1]][x[2]] : {}, dt = make('dt', '', [make('b', '', x[0]), make('span', '', v.value ? [v.meaning + '. ', make('em', '', x[3])] : (x[2] === 0 ? 'No source could tell us' : ask) + '.')]), dd = make('dd', '', v.value ? make('div', 'nv-value', v.value) : make('span', 'nv-nodata', 'No data'));
+      if (v.level) dd.append(dots(v.level, v.of));
+      return make('div', '', [dt, dd]);
+    }));
+    var more = $('.nv-shelf__head, .nv-shelf__books', main) && $('.nv-shelf__books', main).closest('section').parentNode.closest('section') || null;
+    var list = books.filter(function (x) { return x.sec === b.sec && x.l === b.l && x.s !== b.s; }).sort(function (x, y) { return y.r - x.r; }).slice(0, 6);
+    if (more) {
+      more.hidden = !list.length; $('h2', more).textContent = 'More ' + LANG[b.l] + ' ' + kind[1];
+      var row = $('.nv-shelf__books', more); row.replaceChildren.apply(row, list.map(function (x) { var a = book(x, 'cover'); a.classList.add('nv-cover--wide'); return a; }));
+      var caps = $('.nv-shelf__captions', more); if (caps) caps.replaceChildren.apply(caps, list.map(function (x) { return make('span', '', scales.rhythm[x.r].value); }));
+    }
+  });
+
+  /* Packages found after signing in */
+  $$('[data-found]').forEach(function (li) {
+    var name = li.dataset.found, spot = $('[role=status]', li), before = Array.prototype.slice.call(spot.childNodes);
+    $('[data-claim]', li).addEventListener('click', function () {
+      spot.replaceChildren(make('span', '', 'Checking with GitHub…'));
+      setTimeout(function () { var a = make('a', 'nv-textbtn', 'Write its introduction'); a.href = 'claim-introduction.html'; spot.replaceChildren(make('span', 'nv nv-stamp', 'Claimed'), make('span', 'nv nv-inline', a)); }, 1100);
+    });
+    $('[data-not-mine]', li).addEventListener('click', function () {
+      var undo = make('button', 'nv-textbtn', 'Undo'); undo.type = 'button'; undo.setAttribute('aria-label', 'Undo, ' + name + ' may be mine');
+      undo.addEventListener('click', function () { spot.replaceChildren.apply(spot, before); $('[data-claim]', li).focus(); });
+      spot.replaceChildren(make('span', '', 'Left unclaimed.'), make('span', 'nv nv-inline', undo)); undo.focus();
+    });
+  });
+
+  /* Cookie choice. Nothing is stored in this mockup. */
+  $$('[data-cookie-card]').forEach(function (card) {
+    var bar = $('.nv-cookies');
+    $$('[data-cookie]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var c = b.dataset.cookie; bar.hidden = !!c;
+        $('h2', card).textContent = c === 'yes' ? 'You accepted' : c === 'no' ? 'You declined' : 'You haven’t chosen yet';
+        $('.in p', card).textContent = c ? 'You can change your mind here any time.' : 'Nothing is stored until you choose.';
+        if (c && bar.contains(b)) $('[data-cookie]', card).focus();
+      });
+    });
+  });
+
+  /* Asking for a fix or a removal */
+  $$('[data-request]').forEach(function (form) {
+    var tests = { repository: [/^[^\/\s]+\/[^\/\s]+$/, 'Enter the owner and name with a slash, such as sam-rivera/tidy-forms.'], email: [/^\S+@\S+\.\S+$/, 'Enter one email address, like name@example.com.'] };
+    form.addEventListener('submit', function (e) {
+      e.preventDefault(); var bad = null;
+      Object.keys(tests).forEach(function (n) {
+        var i = form.elements[n], field = i.closest('.nv-field'), small = $('small', field), ok = tests[n][0].test(i.value.trim());
+        if (small.dataset.hint === undefined) small.dataset.hint = small.textContent;
+        small.textContent = ok ? small.dataset.hint : tests[n][1]; field.classList.toggle('nv-field--error', !ok);
+        if (ok) i.removeAttribute('aria-invalid'); else { i.setAttribute('aria-invalid', 'true'); bad = bad || i; }
+      });
+      if (bad) { bad.focus(); return; }
+      var verb = { fix: 'correct ', remove: 'remove ', restore: 'bring back ' }[form.elements.kind.value];
+      var p = make('p', '', 'You asked us to ' + verb + form.elements.repository.value.trim() + '. We’ll reply to ' + form.elements.email.value.trim() + '. This is a mockup, so nothing was sent.'), h = make('h2', 'heading-md', 'We’ll take it from here'), box = make('div', 'panel', [h, p]);
+      box.setAttribute('role', 'status'); box.tabIndex = -1; form.replaceWith(box); box.focus();
+    });
   });
 
   /* Giving up a page, one step at a time */
