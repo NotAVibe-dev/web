@@ -1,0 +1,33 @@
+/* Layout of the reference page only. Nothing here belongs in a product page. */
+body{margin:0;background:var(--paper)}
+.ref-main{max-width:960px;margin:0 auto;padding:48px 24px 80px}
+.ref-top h1{margin:0 0 16px}
+.ref-top img{max-width:100%;height:auto}
+.ref-main .ref-group{margin:64px 0 20px}
+.ref-main .lead{max-width:44ch}
+.ref-part{padding:20px 0 28px;border-top:1px solid var(--rule)}
+.ref-name{margin:0 0 14px;font-size:14px;color:var(--ink-muted)}
+#accountmenu{min-height:270px}
+.ref-logos{display:flex;flex-wrap:wrap;gap:28px;align-items:center;margin-top:24px}
+.ref-dark{padding:18px;background:var(--ink)}
+.ref-bookcover-1{display: flex; flex-wrap: wrap; gap: 10px 14px;}
+.ref-bookspine-1{display: flex; align-items: flex-end;}
+.ref-librarycard-1{max-width: 340px;}
+.ref-openbook-1{font-size: 14px; color: var(--ink-muted);}
+.ref-openbook-2{margin: 6px 0 14px; font-size: 96px; line-height: 0.9; font-weight: 900; letter-spacing: -0.06em;}
+.ref-openbook-3{font-size: 19px; line-height: 1.45; margin-bottom: 22px;}
+.ref-openbook-4{font-size: 32px; line-height: 1.1; font-weight: 900; letter-spacing: -0.03em; margin-bottom: 16px;}
+.ref-dots-1{display: flex; flex-wrap: wrap; gap: 28px; align-items: center;}
+.ref-stamp-1{padding: 6px 4px;}
+.ref-bookcount-1{display: flex; flex-wrap: wrap; gap: 20px; align-items: center;}
+.ref-readinglist-1{max-width: 480px;}
+.ref-factlist-1{max-width: 420px;}
+.ref-button-1{display: flex; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 18px;}
+.ref-providerbutton-1{display: grid; gap: 14px; max-width: 360px;}
+.ref-textfield-1{display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 700px;}
+.ref-accountmenu-1{display: flex; justify-content: flex-end;}
+.ref-callout-1{display: grid; grid-template-columns: 1fr 1fr; gap: 24px;}
+.ref-callout-2{color: var(--lang-js);}
+.ref-messagecard-1{display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;}
+.ref-loadingbook-1{display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-end;}
+@media (max-width:640px){.ref-callout-1,.ref-textfield-1{grid-template-columns:minmax(0,1fr)!important}}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="130" viewBox="0 0 250 130">
+<g stroke="#25271f" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round">
+<path d="M34 130V78" fill="none"></path><path d="M4 40h84v40H4z" fill="#ffe48a"></path>
+<path d="M118 129c-9 0-13-7-11-14 3-12 17-16 28-10 9 5 15 5 23-2 6-19 20-28 37-26 18 2 29 14 28 28s-12 24-28 24z" fill="#a8d672"></path>
+<path d="M134 105c-4 7-4 16 0 24M156 104c4 8 5 17 2 25M184 103q6 5 12 0M203 103q6 5 12 0M196 114q4 3 8 0" fill="none"></path>
+<path d="M186 78c-2-7-6-10-12-9M206 79c4-6 9-8 14-6" fill="none"></path>
+</g>
+<text x="46" y="68" text-anchor="middle" font-family="Schibsted Grotesk, Arial, sans-serif" font-size="24" font-weight="800" fill="#25271f">Shhh</text>
+<text x="222" y="52" font-family="Schibsted Grotesk, Arial, sans-serif" font-size="20" font-weight="800" fill="#25271f">z</text><text x="236" y="32" font-family="Schibsted Grotesk, Arial, sans-serif" font-size="15" font-weight="800" fill="#25271f">z</text>
+</svg>

@@ -1,0 +1,76 @@
+/* Colours, spacing, type and depth. Use these names, never a raw value. */
+@font-face {
+  font-family: 'Schibsted Grotesk';
+  src: url('../fonts/SchibstedGrotesk-Variable.woff2') format('woff2');
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Spline Sans Mono';
+  src: url('../fonts/SplineSansMono-Variable.woff2') format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+:root {
+  --paper: #f3f1e7;
+  --page: #fffef9;
+  --page-edge: #ebe8da;
+  --divider: #e4e0cd;
+  --ink: #25271f;
+  --ink-muted: #57584b;
+  --night: #14150f;
+  --action: #1f7a5c;
+  --on-action: #ffffff;
+  --link: #17604a;
+  --link-hover: #0c3d2e;
+  --focus: #2f6fdb;
+  --danger: #a8281f;
+  --rule: #b9c9e6;
+  --note: #ffe48a;
+  --lang-js: #ffd34d;
+  --lang-python: #8fb0f0;
+  --lang-rust: #f0936b;
+  --lang-go: #7fcdbb;
+  --shelf: #dba968;
+  --shelf-edge: #a87638;
+  --worm: #a8d672;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --radius-book: 3px;
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --radius-cover: 12px;
+  --lift-control: 0 4px 0 #25271f;
+  --lift-card: 0 7px 0 #25271f;
+  --outline: 1.5px;
+  --outline-cover: 2px;
+  --outline-picked: 3.5px;
+  --control: 48px;
+  --control-compact: 44px;
+  --cover-width: 106px;
+  --cover-height: 162px;
+  --spine-width: 33px;
+  --font-sans: "Schibsted Grotesk", system-ui, sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, Menlo, monospace;
+}
+
+/* Text styles. Pick the nearest one before adding another. */
+.book-title{font-family:var(--font-sans);font-size:128px;line-height:0.9;font-weight:900;letter-spacing:-0.06em;margin:0}
+.hero{font-family:var(--font-sans);font-size:84px;line-height:0.98;font-weight:900;letter-spacing:-0.045em;margin:0}
+.title{font-family:var(--font-sans);font-size:58px;line-height:1;font-weight:900;letter-spacing:-0.04em;margin:0}
+.heading-lg{font-family:var(--font-sans);font-size:42px;line-height:1.1;font-weight:900;letter-spacing:-0.03em;margin:0}
+.heading-md{font-family:var(--font-sans);font-size:32px;line-height:1.1;font-weight:900;letter-spacing:-0.03em;margin:0}
+.heading-sm{font-family:var(--font-sans);font-size:22px;line-height:1.2;font-weight:800;letter-spacing:-0.02em;margin:0}
+.lead{font-family:var(--font-sans);font-size:19px;line-height:1.45;font-weight:400;letter-spacing:0;margin:0}
+.body{font-family:var(--font-sans);font-size:16px;line-height:1.5;font-weight:400;letter-spacing:0;margin:0}
+.small{font-family:var(--font-sans);font-size:14px;line-height:1.5;font-weight:400;letter-spacing:0;margin:0}
+.code{font-family:var(--font-mono);font-size:14px;line-height:1.6;font-weight:400;letter-spacing:0;margin:0}
+.label{font-family:var(--font-mono);font-size:12px;line-height:1.5;font-weight:400;letter-spacing:0;margin:0}
+@media (max-width:640px){.book-title{font-size:104px}.hero{font-size:44px}.title{font-size:46px}.heading-lg{font-size:34px}}
