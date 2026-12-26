@@ -29,7 +29,7 @@ styles/components.css   the parts
 styles/pages.css        page layouts, and u- classes that set one property each
 styles/reference.css    layout for parts.html and all-pages.html only
 scripts/site.js         menus, filters, search and the comparison picker
-scripts/opening.js      a tapped book opening into its page
+scripts/opening.js      a tapped book opening into its page, on every shelf
 scripts/books.js        package readings for the demo
 fonts/                  Schibsted Grotesk and Spline Sans Mono, with licences
 logo/                   the emblem with the name, alone, small, and for dark backgrounds

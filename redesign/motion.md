@@ -16,6 +16,7 @@ Things move the way they would in a library. Books are put down, turned and open
 
 ## Rules
 
+- **The same tap does the same thing everywhere.** Tapping a package on any shelf lifts and opens it. Only a shelf for picking, such as Compare, works differently.
 - **Every movement answers something**: a page arriving, a choice, a click or a wait. Only the loading book loops, and it stops when loading ends. Nothing moves on scroll.
 - **Play it once.** Filtering a shelf moves only the books that arrive, not the ones that stayed.
 - **Nobody waits.** Everything can be clicked while it moves, and a full shelf settles in under a second.

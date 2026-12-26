@@ -147,7 +147,7 @@
   }
   function plain(e) { return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey; }
 
-  /* Shelves: a spine turns to face out first. A cover opens its page. */
+  /* A spine turns to face out first. A cover then opens, in opening.js. */
   $$('[data-turn]').forEach(function (main) {
     main.addEventListener('click', function (e) {
       var a = e.target.closest('.nv-spine'); if (!a || !plain(e)) return;
@@ -162,7 +162,7 @@
     });
   });
 
-  /* My shelf: pick a package to see its card, remove it, and undo */
+  /* My shelf: open a package and see its card, remove it, and undo */
   $$('[data-my-shelf]').forEach(function (main) {
     var now = $('.nv-cover--on', main), lead = $('.lead', main), count = $('.nv-count b'), back = $('[data-put-back]', main), said = make('p', 'row'), gone;
     said.setAttribute('role', 'status'); $('.nv-shelf__head', main).closest('section').parentNode.before(said); said.hidden = true;
@@ -173,7 +173,7 @@
       var notice = $('.nv-callout--note', main), dead = here().some(function (a) { return a.dataset.book === 'left-pad/left-pad'; }); if (notice) notice.hidden = !dead;
     }
     function pick(a) { here().concat(now ? [now] : []).forEach(function (x) { x.classList.toggle('nv-cover--on', x === a); if (x === a) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); }); now = a; fillCard(find(a.dataset.book)); }
-    main.addEventListener('click', function (e) { var a = e.target.closest('.nv-shelf__books .nv-cover'); if (a && a !== now && plain(e)) { e.preventDefault(); pick(a); } });
+    main.addEventListener('click', function (e) { var a = e.target.closest('.nv-shelf__books .nv-cover'); if (a && a !== now && plain(e)) pick(a); });
     back.addEventListener('click', function () {
       gone = now; gone.hidden = true; var left = here(); if (!left.length) { location.href = 'my-shelf-empty.html'; return; }
       pick(left[0]); tidy();

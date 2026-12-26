@@ -1,4 +1,4 @@
-/* A book picked from the shelf floats up, comes forward and opens into its page.
+/* On every page, a book picked from a shelf floats up, comes forward and opens into its page.
    Without this script the same tap follows the link to the project page. */
 (function () {
   'use strict';
@@ -12,14 +12,15 @@
     return make('div', '', [dt, dd]);
   }
   function build(b) {
+    var mine = !!$('[data-my-shelf]');
     var name = N.nameOf(b), n = Math.max.apply(null, name.split('-').map(function (s) { return s.length; }));
     var about = [N.fact('Section', null, N.SECTIONS[b.sec]), N.fact('Language', null, N.LANG[b.l])];
     if (b.lic !== undefined) about.push(N.fact('License', null, b.lic));
     about.push(N.fact('Rhythm read on', null, b.d + ' Dec 2026'));
     var front = N.book(b, 'cover'); front.tabIndex = -1; front.removeAttribute('data-book');
-    var close = make('button', 'nv-btn nv-btn--secondary nv-btn--compact', 'Back to the shelves'); close.type = 'button';
+    var close = make('button', 'nv-btn nv-btn--secondary nv-btn--compact', /\/shelves/.test(location.pathname) ? 'Back to the shelves' : 'Close'); close.type = 'button';
     var left = make('div', '', [make('div', 'nv-card__owner', b.s), make('h2', 'nv-lift__name nv-lift__name--' + (n <= 5 ? 'short' : n <= 8 ? 'medium' : n <= 10 ? 'long' : 'longest'), name), make('dl', 'nv nv-facts', about),
-      make('div', 'nv-card__actions', [link('Save', 'sign-in-to-save.html?book=' + b.s, 'nv-btn nv-btn--primary'), link('Read the full page', N.pageOf(b))])]);
+      make('div', 'nv-card__actions', mine ? [link('Read the full page', N.pageOf(b))] : [link('Save', ($('.nv-count') ? 'signed-in.html?book=' : 'sign-in-to-save.html?book=') + b.s, 'nv-btn nv-btn--primary'), link('Read the full page', N.pageOf(b))])]);
     var right = make('section', 'nv-open__page', [make('h2', 'nv-lift__head', 'How it’s looked after'), make('p', 'nv-lift__note', 'Dots show where a reading sits on its own scale. They aren’t a grade.'),
       make('dl', 'nv nv-readings', [reading('Maintenance rhythm', S.rhythm, b.r), reading('Contribution breadth', S.contrib, b.c), reading('Dependents', S.dep, b.dep), reading('Response substance', S.resp, b.resp), reading('Security posture', S.secu, b.secu)])]);
     var leaf = make('div', 'nv-lift__leaf', [
@@ -88,9 +89,9 @@
     });
   }
 
-  N.$$('[data-turn]').forEach(function (main) {
+  N.$$('main:not([data-pick])').forEach(function (main) {
     main.addEventListener('click', function (e) {
-      var a = e.target.closest('.nv-cover'), b = a && N.find(a.dataset.book);
+      var a = e.target.closest('a.nv-cover'), b = a && N.find(a.dataset.book);
       if (!b || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault(); lift(a, b);
     });
