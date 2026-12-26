@@ -29,6 +29,7 @@ styles/components.css   the parts
 styles/pages.css        page layouts, and u- classes that set one property each
 styles/reference.css    layout for parts.html and all-pages.html only
 scripts/site.js         menus, filters, search and the comparison picker
+scripts/opening.js      a tapped book opening into its page
 scripts/books.js        package readings for the demo
 fonts/                  Schibsted Grotesk and Spline Sans Mono, with licences
 logo/                   the emblem with the name, alone, small, and for dark backgrounds
@@ -52,4 +53,5 @@ motion.md               what moves, when, and for how long
 - Package readings are real, from the notavibe catalogue, read 18 to 26 December 2026. Only zod, left-pad and json-schema-spec have a page here. Other books open their page on notavibe.dev.
 - Sam Rivera, tidy-forms and pocket-cache are made up.
 - `scripts/site.js` adds to pages that already work as links and forms. In the app, the server does the searching, filtering and comparing.
-- The animation of a tapped book opening into its page isn't here yet.
+- A checked-out book is carried in the address, so it isn't remembered on other pages.
+- With reduced motion on, books open and turn at once, with no movement.

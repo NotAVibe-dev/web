@@ -199,6 +199,11 @@
 .nv-lift__front .nv-cover{zoom:var(--k,1);width:100%;height:100%;transform:none}
 .nv-lift__back{width:100%;height:100%;transform:rotateY(180deg);background:var(--page);border:14px solid var(--book);border-right:0;border-radius:var(--radius-cover) 0 0 var(--radius-cover);box-shadow:inset 0 0 0 1.5px var(--ink),0 0 0 2px var(--ink)}
 @media (max-width:640px){.nv-lift__in{padding:16px 16px 32px}}
+/* Movements a script plays again */
+.nv.nv-picked{z-index:5}
+.nv-dealt{animation:nv-deal var(--move-settle) var(--ease-settle)}
+.nv-lift__name--short{font-size:104px}.nv-lift__name--medium{font-size:60px}.nv-lift__name--long{font-size:50px}.nv-lift__name--longest{font-size:40px}
+
 /* Fixed steps, so a page never needs an inline style. */
 .nv-dots{color:inherit}
 .nv-dots i:nth-child(1){--i:0}.nv-dots i:nth-child(2){--i:1}.nv-dots i:nth-child(3){--i:2}.nv-dots i:nth-child(4){--i:3}.nv-dots i:nth-child(5){--i:4}
@@ -206,4 +211,5 @@
 .nv-cover__name--short{font-size:26px}.nv-cover__name--medium{font-size:17px}.nv-cover__name--long{font-size:13px}.nv-cover__name--longest{font-size:12px}
 .nv-spine:nth-of-type(6n+1){height:160px}.nv-spine:nth-of-type(6n+2){height:168px}.nv-spine:nth-of-type(6n+3){height:154px}.nv-spine:nth-of-type(6n+4){height:164px}.nv-spine:nth-of-type(6n+5){height:150px}.nv-spine:nth-of-type(6n){height:156px}
 .nv-shelf__books>:nth-child(2){animation-delay:28ms}.nv-shelf__books>:nth-child(3){animation-delay:56ms}.nv-shelf__books>:nth-child(4){animation-delay:84ms}.nv-shelf__books>:nth-child(5){animation-delay:112ms}.nv-shelf__books>:nth-child(6){animation-delay:140ms}.nv-shelf__books>:nth-child(7){animation-delay:168ms}.nv-shelf__books>:nth-child(8){animation-delay:196ms}.nv-shelf__books>:nth-child(9){animation-delay:224ms}.nv-shelf__books>:nth-child(10){animation-delay:252ms}.nv-shelf__books>:nth-child(11){animation-delay:280ms}.nv-shelf__books>:nth-child(12){animation-delay:308ms}.nv-shelf__books>:nth-child(13){animation-delay:336ms}.nv-shelf__books>:nth-child(14){animation-delay:364ms}.nv-shelf__books>:nth-child(15){animation-delay:392ms}.nv-shelf__books>:nth-child(16){animation-delay:420ms}
+.nv-shelf__books>.nv-turn,.nv-shelf__books>.nv-tuck{animation-delay:0s}
 @media (prefers-reduced-motion:reduce){.nv,.nv *,.nv::before,.nv::after{animation:none!important;transition:none!important}.nv-cover:hover,.nv-spine:hover{transform:none}}

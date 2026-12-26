@@ -52,6 +52,11 @@
     return make('div', '', [make('dt', '', label), dd]);
   }
 
+  /* Plays a one-off movement again */
+  function replay(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function side(name) { var el = make('span', 'nv-cover__side', make('span', '', name)); el.setAttribute('aria-hidden', 'true'); return el; }
+  window.NV = { $: $, $$: $$, make: make, dots: dots, book: book, fact: fact, find: find, nameOf: nameOf, pageOf: pageOf, scales: scales, LANG: LANG, SECTIONS: SECTIONS };
+
   /* Buttons that only report back */
   $$('[data-say]').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -135,6 +140,8 @@
     rows.push(fact('Rhythm read on', null, b.d + ' Dec 2026'));
     $('.nv-facts', card).replaceChildren.apply($('.nv-facts', card), rows);
     $$('a', card).filter(function (a) { return /^Open the book/.test(a.textContent); })[0].href = pageOf(b);
+    [$('.nv-card__body', card), bar && $('.nv-picked__text', bar)].forEach(function (x) { replay(x, 'nv-dealt'); });
+    $$('a', document).filter(function (a) { return /^Check it out/.test(a.textContent); }).forEach(function (a) { a.href = 'sign-in-to-save.html?book=' + b.s; });
     if (bar) { $('b', bar).textContent = nameOf(b); $('.nv-picked__text span', bar).textContent = scales.rhythm[b.r].value + ', ' + scales.contrib[b.c].value; $('a', bar).href = pageOf(b); }
     $$('.nv-mono, .code').forEach(function (p) { if (/^Is .+ still maintained\?$/.test(p.textContent)) p.textContent = 'Is ' + nameOf(b) + ' still maintained?'; });
   }
@@ -148,9 +155,9 @@
       e.preventDefault();
       $$('.nv-cover--on', main).forEach(function (old) {
         old.classList.remove('nv-cover--on'); old.removeAttribute('aria-current');
-        if (old.dataset.spine !== undefined || $$('.nv-spine', old.parentNode).length && old.previousElementSibling && old.previousElementSibling.classList.contains('nv-spine')) old.replaceWith(book(find(old.dataset.book), 'spine'));
+        if (old.dataset.spine !== undefined || $$('.nv-spine', old.parentNode).length && old.previousElementSibling && old.previousElementSibling.classList.contains('nv-spine')) { var back = book(find(old.dataset.book), 'spine'); back.classList.add('nv-tuck'); old.replaceWith(back); }
       });
-      var c = book(b, 'cover'); c.dataset.spine = ''; c.classList.add('nv-cover--on'); c.setAttribute('aria-current', 'true');
+      var c = book(b, 'cover'); c.dataset.spine = ''; c.classList.add('nv-cover--on', 'nv-turn'); c.prepend(side(nameOf(b))); c.setAttribute('aria-current', 'true');
       a.replaceWith(c); c.focus({ preventScroll: true }); fillCard(b);
     });
   });
@@ -161,7 +168,7 @@
     said.setAttribute('role', 'status'); $('.nv-shelf__head', main).closest('section').parentNode.before(said); said.hidden = true;
     var here = function () { return $$('.nv-shelf__books [data-book]', main).filter(function (a) { return !a.hidden; }); };
     function tidy() {
-      var n = here().length; count.textContent = n; lead.textContent = plural(n, 'book', 'books') + ' checked out. The same shelf on every device you sign in to.';
+      var n = here().length; if (count.textContent !== String(n)) { count.textContent = n; replay(count.parentNode, 'nv-count--bump'); } lead.textContent = plural(n, 'book', 'books') + ' checked out. The same shelf on every device you sign in to.';
       $$('.nv-shelf__books', main).forEach(function (s) { s.closest('section').hidden = !$$('[data-book]:not([hidden])', s).length; });
       var notice = $('.nv-callout--note', main), dead = here().some(function (a) { return a.dataset.book === 'left-pad/left-pad'; }); if (notice) notice.hidden = !dead;
     }
@@ -175,6 +182,22 @@
       said.replaceChildren(nameOf(find(gone.dataset.book)) + ' is back in the library.', make('span', 'nv', undo)); said.hidden = false;
     });
   });
+
+  /* The book someone checked out travels along: ?book=owner/name */
+  var carried = find(new URLSearchParams(location.search).get('book'));
+  if (carried && /^(Check out |.+ is on your shelf$)/.test($('h1').textContent)) {
+    var saving = /^Check out /.test($('h1').textContent), title = nameOf(carried), card = $('main .nv-card'), row = $('main .nv-shelf__books'), old = $('.nv-cover', row), twin = $$('.nv-cover', row).filter(function (a) { return a !== old && a.dataset.book === carried.s; })[0];
+    $('h1').textContent = saving ? 'Check out ' + title : title + ' is on your shelf'; document.title = $('h1').textContent + ' | notavibe';
+    if (twin) twin.replaceWith(book(find(old.dataset.book), 'cover'));
+    var put = book(carried, 'cover'); put.classList.add('nv-shelve'); old.replaceWith(put);
+    Object.keys(LANG).forEach(function (l) { card.classList.toggle('nv-' + l, l === carried.l); });
+    if (saving) $$('a', card).filter(function (a) { return /^Continue/.test(a.textContent); })[0].href = 'signed-in.html?book=' + carried.s;
+    else {
+      $('.nv-mono', card).textContent = LANG[carried.l]; $('.nv-card__owner', card).textContent = carried.s; $('.nv-card__name', card).textContent = title;
+      $('.nv-facts', card).replaceChildren(fact('Language', null, LANG[carried.l]), fact('Outside contributors', scales.contrib, carried.c));
+      var on = $('.nv-card__actions a', card); on.textContent = 'Back to ' + title; on.href = carried.s === 'colinhacks/zod' ? 'project-saved.html' : pageOf(carried);
+    }
+  }
 
   /* Search every shelf */
   var results = $('[data-results]');
