@@ -57,4 +57,5 @@ motion.md               what moves, when, and for how long
 - Sam Rivera, tidy-forms and pocket-cache are made up.
 - `scripts/site.js` adds to pages that already work as links and forms. In the app, the server does the searching, filtering and comparing.
 - A saved package is carried in the address, so it isn't remembered on other pages.
+- The package page and the opened book are both built by `sheet()` in `scripts/site.js`. Change it there, and in the matching page.
 - With reduced motion on, books open and turn at once, with no movement.

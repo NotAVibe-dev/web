@@ -55,7 +55,33 @@
   /* Plays a one-off movement again */
   function replay(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
   function side(name) { var el = make('span', 'nv-cover__side', make('span', '', name)); el.setAttribute('aria-hidden', 'true'); return el; }
-  window.NV = { $: $, $$: $$, make: make, dots: dots, book: book, fact: fact, find: find, nameOf: nameOf, pageOf: pageOf, scales: scales, LANG: LANG, SECTIONS: SECTIONS };
+  /* What a package page says. The page and an opened book are both built here, so they always match. */
+  function nameSize(name) {
+    var n = Math.max(name.length / 1.7, Math.max.apply(null, name.split('-').map(function (s) { return s.length; })));
+    return 'min(104px, ' + Math.floor(780 / n) + 'px, ' + Math.floor(112 / n) + 'vw)';
+  }
+  function sheet(b, h1, h2, mine) {
+    var own = (window.NV_OWN || {})[b.s], ask = 'Not looked up for this mockup', title = make(h1, 'nv-pkg__name', nameOf(b));
+    title.style.fontSize = nameSize(nameOf(b));
+    var button = function (text, href, kind) { var a = make('a', 'nv-btn nv-btn--' + kind, text); a.href = href; return make('span', 'nv nv-inline', a); };
+    var row = make('div', 'nv-pkg__do', [mine ? null : button('Save', ($('.nv-count') ? 'signed-in.html?book=' : 'sign-in-to-save.html?book=') + b.s, 'primary'), button('Compare with…', 'compare-pick.html?a=' + b.s, 'secondary')]);
+    var kind = { validation: 'A validation package', db: 'A database package', test: 'A testing package', ai: 'An AI package', web: 'A web framework', other: 'A utility package' }[b.sec];
+    var about = own ? own.about : [['Repository', b.s], ['Section', SECTIONS[b.sec] || 'Utilities'], ['License', b.lic || (b.lic === undefined ? ask : 'No data')], ['Last release', b.last ? scales.last[b.last].value : b.r > 1 ? 'Within 90 days' : ask]];
+    var from = { js: ['npm', 'ecosyste.ms'], python: ['PyPI', 'PyPI'], rust: ['crates.io', 'crates.io'], go: ['GitHub', 'pkg.go.dev'] }[b.l], how = make('a', '', 'How we read these'); how.href = 'methodology.html';
+    if (own && own.about[0][1] === 'No data') from = ['GitHub', ''];
+    var list = [['Maintenance rhythm', 'rhythm', b.r, from[0]], ['Contribution breadth', 'contrib', b.c, 'GitHub'], ['Dependents', 'dep', b.dep, from[1]], ['Response substance', 'resp', b.resp, 'GitHub'], ['Security posture', 'secu', b.secu, 'Scorecard']].map(function (x) {
+      var v = x[2] ? scales[x[1]][x[2]] : {}, dt = make('dt', '', [make('b', '', x[0]), make('span', '', v.value ? [v.meaning + '. ', make('em', '', x[3])] : (x[2] === 0 ? 'No source could tell us' : ask) + '.')]), dd = make('dd', '', v.value ? make('div', 'nv-value', v.value) : make('span', 'nv-nodata', 'No data'));
+      if (v.level) dd.append(dots(v.level, v.of));
+      return make('div', '', [dt, dd]);
+    });
+    return {
+      intro: [make('div', 'nv-pkg__slug', b.s), title, make('p', 'nv-pkg__lead', own ? own.lead : kind + ' for ' + LANG[b.l] + '.'), row, make('dl', 'nv nv-facts', about.map(function (x) { return fact(x[0], null, x[1]); }))],
+      readings: [make(h2, 'nv-pkg__head', 'How it’s looked after'), make('p', 'nv-pkg__note', 'Release rhythm was read on ' + b.d + ' December 2026. Dots show where a reading sits on its own scale. They aren’t a grade, and there is no overall score.'), make('dl', 'nv nv-readings', list), make('p', 'nv-pkg__more', how)]
+    };
+  }
+  /* Coming from an opened book: it is already open, so the page doesn’t open it again. */
+  try { if (Date.now() - sessionStorage.getItem('nv-still') < 6000 && $('main > .nv-open')) $('main > .nv-open').classList.add('nv-open--still'); sessionStorage.removeItem('nv-still'); } catch (e) { /* storage is off */ }
+  window.NV = { sheet: sheet, $: $, $$: $$, make: make, dots: dots, book: book, fact: fact, find: find, nameOf: nameOf, pageOf: pageOf, scales: scales, LANG: LANG, SECTIONS: SECTIONS };
 
   /* Buttons that only report back */
   $$('[data-say]').forEach(function (b) {
@@ -216,7 +242,7 @@
 
   /* Pick two to compare */
   $$('[data-pick]').forEach(function (main) {
-    var a = 'fastify/fastify', b = '', slots = $('[data-slots]'), go = $('[data-compare-go]'), say = $('[data-say-pick]'), box = $('[data-find]'), panel = $('.nv-shelf__books', main).closest('.panel'), note = $$('p', panel)[0];
+    var want = find(new URLSearchParams(location.search).get('a')), a = want ? want.s : 'fastify/fastify', b = '', slots = $('[data-slots]'), go = $('[data-compare-go]'), say = $('[data-say-pick]'), box = $('[data-find]'), panel = $('.nv-shelf__books', main).closest('.panel'), note = $$('p', panel)[0];
     var full = books.filter(function (x) { return x.dep !== undefined; }), hint = note && note.textContent;
     $$('section.nv', panel).forEach(function (s) { (s.parentNode === panel ? s : s.parentNode).remove(); });
     var area = make('div'); panel.append(area);
@@ -273,27 +299,17 @@
 
   /* One page for any package: package.html?name=owner/name. Without this script it shows express. */
   $$('[data-package]').forEach(function (main) {
-    var b = find(new URLSearchParams(location.search).get('name')), pages = $$('.nv-open__page', main), h1 = $('[data-name]', main);
+    var b = find(new URLSearchParams(location.search).get('name')), pages = $$('.nv-open__page', main);
+    main.dataset.ready = '';
     if (!b) return;
-    var name = nameOf(b), kind = { validation: ['A validation package', 'validation packages'], db: ['A database package', 'database packages'], test: ['A testing package', 'testing packages'], ai: ['An AI package', 'AI packages'], web: ['A web framework', 'web frameworks'], other: ['A utility package', 'utility packages'] }[b.sec];
-    document.title = name + ' | notavibe'; h1.textContent = name; h1.className = 'book-title ' + h1.className.replace(/\bbook-title\b|\bpkg-name--\w+|\bu-text-\S+/g, '').trim() + ' pkg-name--' + titleSize(name);
-    var crumb = $('nav', main); $('a', crumb).textContent = (SECTIONS[b.sec] || 'Utilities') + ' shelves'; $('a', crumb).href = { db: 'shelves-databases.html', test: 'shelves-testing.html', ai: 'shelves-ai.html', web: 'shelves-web-frameworks.html' }[b.sec] || 'shelves.html'; crumb.lastElementChild.textContent = name;
-    var open = $('.nv-open', main); Object.keys(LANG).forEach(function (l) { open.classList.toggle('nv-' + l, l === b.l); });
-    $('.code', pages[0]).textContent = b.s; $('.lead', pages[0]).textContent = kind[0] + ' for ' + LANG[b.l] + '.';
-    $$('a', pages[0]).forEach(function (a) { if (a.textContent.trim() === 'Save') a.href = 'sign-in-to-save.html?book=' + b.s; });
-    var ask = 'Not looked up for this mockup';
-    $('.nv-facts', pages[0]).replaceChildren(fact('Repository', null, b.s), fact('Section', null, SECTIONS[b.sec] || 'Utilities'), fact('License', null, b.lic || ask), fact('Last release', null, b.last ? scales.last[b.last].value : b.r > 1 ? 'Within 90 days' : ask));
-    $('p', pages[1]).textContent = 'Release rhythm was read on ' + b.d + ' December 2026. Dots show where a reading sits on its own scale. They aren’t a grade, and there is no overall score.';
-    var from = { js: ['npm', 'ecosyste.ms'], python: ['PyPI', 'PyPI'], rust: ['crates.io', 'crates.io'], go: ['GitHub', 'pkg.go.dev'] }[b.l];
-    $('.nv-readings', pages[1]).replaceChildren.apply($('.nv-readings', pages[1]), [['Maintenance rhythm', 'rhythm', b.r, from[0]], ['Contribution breadth', 'contrib', b.c, 'GitHub'], ['Dependents', 'dep', b.dep, from[1]], ['Response substance', 'resp', b.resp, 'GitHub'], ['Security posture', 'secu', b.secu, 'Scorecard']].map(function (x) {
-      var v = x[2] ? scales[x[1]][x[2]] : {}, dt = make('dt', '', [make('b', '', x[0]), make('span', '', v.value ? [v.meaning + '. ', make('em', '', x[3])] : (x[2] === 0 ? 'No source could tell us' : ask) + '.')]), dd = make('dd', '', v.value ? make('div', 'nv-value', v.value) : make('span', 'nv-nodata', 'No data'));
-      if (v.level) dd.append(dots(v.level, v.of));
-      return make('div', '', [dt, dd]);
-    }));
+    var name = nameOf(b), open = $('.nv-open', main), crumb = $('nav', main), parts = sheet(b, 'h1', 'h2', false);
+    document.title = name + ' | notavibe'; Object.keys(LANG).forEach(function (l) { open.classList.toggle('nv-' + l, l === b.l); });
+    $('a', crumb).textContent = (SECTIONS[b.sec] || 'Utilities') + ' shelves'; $('a', crumb).href = { db: 'shelves-databases.html', test: 'shelves-testing.html', ai: 'shelves-ai.html', web: 'shelves-web-frameworks.html' }[b.sec] || 'shelves.html'; crumb.lastElementChild.textContent = name;
+    pages[0].replaceChildren.apply(pages[0], parts.intro); pages[1].replaceChildren.apply(pages[1], parts.readings);
     var more = $('.nv-shelf__head, .nv-shelf__books', main) && $('.nv-shelf__books', main).closest('section').parentNode.closest('section') || null;
     var list = books.filter(function (x) { return x.sec === b.sec && x.l === b.l && x.s !== b.s; }).sort(function (x, y) { return y.r - x.r; }).slice(0, 6);
     if (more) {
-      more.hidden = !list.length; $('h2', more).textContent = 'More ' + LANG[b.l] + ' ' + kind[1];
+      more.hidden = !list.length; $('h2', more).textContent = 'More ' + LANG[b.l] + ' ' + { validation: 'validation packages', db: 'database packages', test: 'testing packages', ai: 'AI packages', web: 'web frameworks', other: 'utility packages' }[b.sec];
       var row = $('.nv-shelf__books', more); row.replaceChildren.apply(row, list.map(function (x) { var a = book(x, 'cover'); a.classList.add('nv-cover--wide'); return a; }));
       var caps = $('.nv-shelf__captions', more); if (caps) caps.replaceChildren.apply(caps, list.map(function (x) { return make('span', '', scales.rhythm[x.r].value); }));
     }

@@ -25,11 +25,12 @@ a:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid var
 .page-loading .opening .nv.nv-loading{gap:44px;font-size:19px;color:var(--ink)}
 .page-loading .opening .nv-loading__book{--line:var(--outline-cover);font-size:clamp(150px,28vw,260px)}
 
+/* The script fills this page in, so don’t flash the wrong package first. Without scripts it shows as it is. */
+@media (scripting:enabled){[data-package]:not([data-ready]){visibility:hidden}}
+
 /* Band lists on the methodology page */
 .bands{margin:0}.bands>div{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:4px 24px;padding:12px 0;border-top:1px solid var(--rule)}.bands dt{display:flex;flex-direction:column;gap:5px}.bands dd{margin:0}
 @media (max-width:560px){.bands>div{grid-template-columns:minmax(0,1fr)}}
-.pkg-name--short{font-size:104px}.pkg-name--medium{font-size:clamp(56px,16vw,100px)}.pkg-name--long{font-size:clamp(40px,11vw,72px)}.pkg-name--longest{font-size:clamp(26px,7vw,48px)}
-@media (max-width:640px){.pkg-name--short{font-size:22vw}}
 .doc{display:grid;grid-template-columns:minmax(0,1fr) 260px;grid-template-areas:"head head" "text toc";gap:36px 72px;align-items:start}
 .doc__head{grid-area:head}.doc__toc{grid-area:toc;position:sticky;top:24px;padding:18px 20px;background:var(--note);border:var(--outline) solid var(--ink);border-radius:var(--radius-card)}.doc__toc ol{margin:8px 0 0;padding-left:20px}.doc__toc li{padding:4px 0}
 .doc__text{grid-area:text;max-width:76ch;line-height:1.6;overflow-wrap:anywhere}.doc__text h2{margin:52px 0 12px;padding-top:18px;border-top:var(--outline) solid var(--ink);font-size:32px;line-height:1.1;font-weight:900;letter-spacing:-.03em}.doc__text>h2:first-child{margin-top:0}.doc__text h3{margin:30px 0 6px;font-size:22px;line-height:1.2;font-weight:800;letter-spacing:-.02em}.doc__text p,.doc__text ul,.doc__text ol{margin:0 0 14px}.doc__text li{margin-bottom:6px}.doc__text :not(pre)>code,.doc__head code{padding:1px 5px;font-family:var(--font-mono);font-size:.88em;background:var(--divider);border-radius:3px}.doc__text .nv-code{margin:0 0 16px}.doc__text .nv-table{margin:0 0 16px}.doc__text .basis{padding-left:14px;border-left:3px solid var(--ink)}.doc__text table{overflow-wrap:normal}.doc__text .panel p:last-child{margin:0}
@@ -133,13 +134,10 @@ a:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid var
 .u-m-6-0{margin:6px 0!important}
 .u-m-6-0-0{margin:6px 0 0!important}
 .u-m-6-0-14{margin:6px 0 14px!important}
-.u-m-6-0-16{margin:6px 0 16px!important}
 .u-m-8-0-14{margin:8px 0 14px!important}
 .u-m-8-0-18{margin:8px 0 18px!important}
 .u-max-w-1272{max-width:1272px!important}
 .u-max-w-23ch{max-width:23ch!important}
-.u-max-w-36ch{max-width:36ch!important}
-.u-max-w-38ch{max-width:38ch!important}
 .u-max-w-420{max-width:420px!important}
 .u-max-w-46ch{max-width:46ch!important}
 .u-max-w-48ch{max-width:48ch!important}
@@ -189,7 +187,6 @@ a:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid var
 .u-p-22-22-18{padding:22px 22px 18px!important}
 .u-p-22-22-28{padding:22px 22px 28px!important}
 .u-p-24-0-10{padding:24px 0 10px!important}
-.u-p-24-0-34{padding:24px 0 34px!important}
 .u-p-26-0-8{padding:26px 0 8px!important}
 .u-p-32-22-36{padding:32px 22px 36px!important}
 .u-p-4-0{padding:4px 0!important}
@@ -232,9 +229,11 @@ a:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid var
 .u-sticky{position:sticky!important}
 .u-text-56{font-size:56px!important}
 .u-text-align-center{text-align:center!important}
-.u-text-clamp-44-5vw-60{font-size:clamp(44px, 5vw, 60px)!important}
-.u-text-clamp-52-7vw-84{font-size:clamp(52px, 7vw, 84px)!important}
 .u-text-min-104-111-16vw{font-size:min(104px, 111px, 16vw)!important}
+.u-text-min-104-132-19vw{font-size:min(104px, 132px, 19vw)!important}
+.u-text-min-104-165-23vw{font-size:min(104px, 165px, 23vw)!important}
+.u-text-min-104-260-37vw{font-size:min(104px, 260px, 37vw)!important}
+.u-text-min-104-82-11vw{font-size:min(104px, 82px, 11vw)!important}
 .u-top-20{top:20px!important}
 .u-track-0_05em{letter-spacing:-0.05em!important}
 .u-w-100pct{width:100%!important}

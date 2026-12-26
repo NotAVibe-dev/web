@@ -177,15 +177,21 @@
 .nv-count--bump b{animation:nv-bump 360ms 160ms var(--ease-settle)}
 @keyframes nv-bump{40%{transform:translateY(-5px) scale(1.5)}}
 @media (max-width:640px){.nv-open__page:first-child{transform-origin:50% 0;animation-name:nv-deal}}
+/* A package, the same on its page and in an opened book */
+.nv-pkg__slug{font-family:var(--font-mono);font-size:14px;line-height:1.6;color:var(--ink-muted);overflow-wrap:anywhere}
+.nv .nv-pkg__name,.nv-pkg__name{margin:6px 0 16px;line-height:.9;font-weight:900;letter-spacing:-.06em;overflow-wrap:anywhere}
+.nv .nv-pkg__lead,.nv-pkg__lead{margin:0;max-width:36ch;font-size:19px;line-height:1.45}
+.nv-pkg__do{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:24px 0 34px}
+.nv .nv-pkg__head,.nv-pkg__head{margin:0;font-size:32px;line-height:1.1;font-weight:900;letter-spacing:-.03em}
+.nv .nv-pkg__note,.nv-pkg__note{margin:8px 0 18px;color:var(--ink-muted)}
+.nv .nv-pkg__more,.nv-pkg__more{margin:18px 0 0}
+.nv-open--still .nv-open__page{animation:none!important}.nv-open--still .nv-dots i.on{animation:none!important}
 .nv.nv-lift{position:fixed;inset:0;z-index:60;overflow-x:hidden;overflow-y:auto;outline:0}
 .nv-lift__room{position:fixed;inset:0;background:var(--paper)}
-.nv-lift__in{position:relative;min-height:100%;max-width:1048px;margin:0 auto;padding:24px 24px 40px;display:flex;flex-direction:column;justify-content:center;gap:20px}
+.nv-lift__in{position:relative;min-height:100%;max-width:1272px;box-sizing:border-box;margin:0 auto;padding:79px 24px 40px;display:flex;flex-direction:column;gap:8px}
+.nv-lift__bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px}
 .nv-lift__stage{position:relative}
 .nv-lift .nv-open__page{animation:none}
-.nv-lift .nv-open__pages{min-height:460px}
-.nv-lift .nv-lift__name{margin:8px 0 22px;line-height:1;font-weight:900;letter-spacing:-.045em;overflow-wrap:anywhere}
-.nv-lift .nv-lift__head{font-size:32px;line-height:1.1;font-weight:900;letter-spacing:-.03em}
-.nv-lift .nv-lift__note{margin:8px 0 18px;color:var(--ink-muted)}
 .nv-lift .nv-readings .nv-dots i.on{animation-delay:calc(2300ms + var(--i,0)*70ms)}
 .nv-lift__leaf{position:absolute;top:0;visibility:hidden;pointer-events:none;transform-origin:50% 50%;transform-style:preserve-3d}
 .nv-lift__body,.nv-lift__lid{position:absolute;inset:0;transform-origin:0 50%;transform-style:preserve-3d}
@@ -198,12 +204,11 @@
 .nv-lift__front{width:100%;height:100%}
 .nv-lift__front .nv-cover{zoom:var(--k,1);width:100%;height:100%;transform:none}
 .nv-lift__back{width:100%;height:100%;transform:rotateY(180deg);background:var(--page);border:14px solid var(--book);border-right:0;border-radius:var(--radius-cover) 0 0 var(--radius-cover);box-shadow:inset 0 0 0 1.5px var(--ink),0 0 0 2px var(--ink)}
-@media (max-width:640px){.nv-lift__in{padding:16px 16px 32px}}
+@media (max-width:640px){.nv-lift__in{padding-bottom:32px}}
 /* Movements a script plays again */
 .nv.nv-picked{z-index:5}
 .nv .nv-dealt{animation:nv-dealt var(--move-settle) var(--ease-settle)}
 @keyframes nv-dealt{from{opacity:0;transform:translateY(18px)}}
-.nv-lift__name--short{font-size:104px}.nv-lift__name--medium{font-size:60px}.nv-lift__name--long{font-size:50px}.nv-lift__name--longest{font-size:40px}
 
 /* Fixed steps, so a page never needs an inline style. */
 .nv-dots{color:inherit}

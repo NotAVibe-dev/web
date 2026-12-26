@@ -2,34 +2,20 @@
    Without this script the same tap follows the link to the project page. */
 (function () {
   'use strict';
-  var N = window.NV, $ = N.$, make = N.make, S = N.scales, TIME = 2600;
+  var N = window.NV, $ = N.$, make = N.make, TIME = 2600;
 
-  function link(text, href, cls) { var a = make('a', cls || '', text); a.href = href; return a; }
-  function reading(label, scale, level) {
-    if (level === undefined) return null;
-    var v = scale[level], dt = make('dt', '', [make('b', '', label), make('span', '', (v.meaning || 'No source could tell us') + '.')]), dd = make('dd', '', make('div', 'nv-value', v.value || 'No data'));
-    if (v.level) dd.append(N.dots(v.level, v.of));
-    return make('div', '', [dt, dd]);
-  }
   function build(b) {
-    var mine = !!$('[data-my-shelf]');
-    var name = N.nameOf(b), n = Math.max.apply(null, name.split('-').map(function (s) { return s.length; }));
-    var about = [N.fact('Section', null, N.SECTIONS[b.sec]), N.fact('Language', null, N.LANG[b.l])];
-    if (b.lic !== undefined) about.push(N.fact('License', null, b.lic));
-    about.push(N.fact('Rhythm read on', null, b.d + ' Dec 2026'));
-    var front = N.book(b, 'cover'); front.tabIndex = -1; front.removeAttribute('data-book');
-    var close = make('button', 'nv-btn nv-btn--secondary nv-btn--compact', /\/shelves/.test(location.pathname) ? 'Back to the shelves' : 'Close'); close.type = 'button';
-    var left = make('div', '', [make('div', 'nv-card__owner', b.s), make('h2', 'nv-lift__name nv-lift__name--' + (n <= 5 ? 'short' : n <= 8 ? 'medium' : n <= 10 ? 'long' : 'longest'), name), make('dl', 'nv nv-facts', about),
-      make('div', 'nv-card__actions', mine ? [link('Read the full page', N.pageOf(b))] : [link('Save', ($('.nv-count') ? 'signed-in.html?book=' : 'sign-in-to-save.html?book=') + b.s, 'nv-btn nv-btn--primary'), link('Read the full page', N.pageOf(b))])]);
-    var right = make('section', 'nv-open__page', [make('h2', 'nv-lift__head', 'How it’s looked after'), make('p', 'nv-lift__note', 'Dots show where a reading sits on its own scale. They aren’t a grade.'),
-      make('dl', 'nv nv-readings', [reading('Maintenance rhythm', S.rhythm, b.r), reading('Contribution breadth', S.contrib, b.c), reading('Dependents', S.dep, b.dep), reading('Response substance', S.resp, b.resp), reading('Security posture', S.secu, b.secu)])]);
+    var name = N.nameOf(b), parts = N.sheet(b, 'h2', 'h3', !!$('[data-my-shelf]')), front = N.book(b, 'cover'); front.tabIndex = -1; front.removeAttribute('data-book');
+    var close = make('button', 'nv-btn nv-btn--secondary nv-btn--compact', /\/shelves/.test(location.pathname) ? 'Back to the shelves' : 'Close'), full = make('a', 'nv-textbtn', 'See the full page'); close.type = 'button'; full.href = N.pageOf(b);
+    full.addEventListener('click', function () { try { sessionStorage.setItem('nv-still', Date.now()); } catch (e) { /* storage is off */ } });
+    var left = make('div', '', parts.intro), right = make('section', 'nv-open__page', parts.readings);
     var leaf = make('div', 'nv-lift__leaf', [
       make('div', 'nv-lift__body', [make('div', 'nv-lift__spine', make('span', '', name)), make('div', 'nv-lift__top')]),
       make('div', 'nv-lift__sheet nv-lift__sheet--b'), make('div', 'nv-lift__sheet nv-lift__sheet--a'),
       make('div', 'nv-lift__lid', [make('div', 'nv-lift__front', front), make('div', 'nv-lift__back')])]);
     leaf.setAttribute('aria-hidden', 'true');
     var open = make('article', 'nv-open', make('div', 'nv-open__pages', [make('section', 'nv-open__page', left), right]));
-    var room = make('div', 'nv-lift__room'), bar = make('div', 'nv-lift__bar', close), stage = make('div', 'nv-lift__stage', [open, leaf]);
+    var room = make('div', 'nv-lift__room'), bar = make('div', 'nv-lift__bar', [make('span', 'nv nv-inline', close), make('span', 'nv nv-inline', full)]), stage = make('div', 'nv-lift__stage', [open, leaf]);
     var box = make('div', 'nv nv-lift nv-' + b.l, [room, make('div', 'nv-lift__in', [bar, stage])]);
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', name + ', package page'); box.tabIndex = -1;
     return { box: box, room: room, bar: bar, stage: stage, open: open, leaf: leaf, left: left, close: close };

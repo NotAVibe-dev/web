@@ -137,3 +137,82 @@ window.NV_SCALES = {
   secu: [{}, { value: 'Low', level: 1, of: 3, meaning: 'OpenSSF Scorecard below 4' }, { value: 'Moderate', level: 2, of: 3, meaning: 'OpenSSF Scorecard between 4 and 6.9' }, { value: 'Strong', level: 3, of: 3, meaning: 'OpenSSF Scorecard of 7 or higher' }],
   last: [{}, { value: 'Over 2 years ago' }, { value: '1 to 2 years ago' }, { value: '90 days to 1 year ago' }, { value: 'Within 90 days' }]
 };
+
+/* Packages with their own page here say a little more. */
+window.NV_OWN = {
+ "colinhacks/zod": {
+  "lead": "A library for validation from the JavaScript and TypeScript ecosystem, published to npm, under the MIT license.",
+  "about": [
+   [
+    "Package",
+    "zod on npm"
+   ],
+   [
+    "License",
+    "MIT"
+   ],
+   [
+    "Last release",
+    "Within 90 days"
+   ],
+   [
+    "Deprecated",
+    "No"
+   ],
+   [
+    "Archived",
+    "No"
+   ]
+  ]
+ },
+ "left-pad/left-pad": {
+  "lead": "A library from the JavaScript and TypeScript ecosystem, published to npm, under the MIT license.",
+  "about": [
+   [
+    "Package",
+    "left-pad on npm"
+   ],
+   [
+    "License",
+    "MIT"
+   ],
+   [
+    "Last release",
+    "Over 2 years ago"
+   ],
+   [
+    "Deprecated",
+    "Yes, on npm"
+   ],
+   [
+    "Archived",
+    "Yes, on GitHub"
+   ]
+  ]
+ },
+ "json-schema-org/json-schema-spec": {
+  "lead": "A repository from the JavaScript and TypeScript ecosystem.",
+  "about": [
+   [
+    "Package",
+    "No data"
+   ],
+   [
+    "License",
+    "No data"
+   ],
+   [
+    "Last release",
+    "No data"
+   ],
+   [
+    "Deprecated",
+    "No data"
+   ],
+   [
+    "Archived",
+    "No"
+   ]
+  ]
+ }
+};
