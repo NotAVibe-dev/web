@@ -201,7 +201,8 @@
 @media (max-width:640px){.nv-lift__in{padding:16px 16px 32px}}
 /* Movements a script plays again */
 .nv.nv-picked{z-index:5}
-.nv-dealt{animation:nv-deal var(--move-settle) var(--ease-settle)}
+.nv .nv-dealt{animation:nv-dealt var(--move-settle) var(--ease-settle)}
+@keyframes nv-dealt{from{opacity:0;transform:translateY(18px)}}
 .nv-lift__name--short{font-size:104px}.nv-lift__name--medium{font-size:60px}.nv-lift__name--long{font-size:50px}.nv-lift__name--longest{font-size:40px}
 
 /* Fixed steps, so a page never needs an inline style. */
