@@ -31,3 +31,6 @@ body{margin:0;background:var(--paper)}
 .ref-messagecard-1{display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;}
 .ref-loadingbook-1{display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-end;}
 @media (max-width:640px){.ref-callout-1,.ref-textfield-1{grid-template-columns:minmax(0,1fr)!important}}
+.ref-pages{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:32px;margin-top:40px}
+.ref-pages ul{margin:8px 0 0;padding:0;list-style:none}
+.ref-pages li a{display:inline-flex;align-items:center;min-height:36px;color:var(--link)}

@@ -12,16 +12,24 @@ The new look for notavibe: a library of libraries, where packages are books. Thi
 
 ```bash
 python3 -m http.server 4322 --directory redesign
-# → http://localhost:4322   every part on one page
+# → http://localhost:4322                  the landing page
+# → http://localhost:4322/all-pages.html   every page and state
+# → http://localhost:4322/parts.html       every part they're made of
 ```
 
 ## What's here
 
 ```
-index.html              every part, as plain HTML to copy from
+index.html              the landing page
+all-pages.html          links to every page and state, by flow
+parts.html              every part, as plain HTML to copy from
+*.html                  one file per page or state
 styles/tokens.css       colours, type, spacing, depth
 styles/components.css   the parts
-styles/reference.css    layout for index.html only
+styles/pages.css        page layouts, and u- classes that set one property each
+styles/reference.css    layout for parts.html and all-pages.html only
+scripts/site.js         menus, filters, search and the comparison picker
+scripts/books.js        package readings for the demo
 fonts/                  Schibsted Grotesk and Spline Sans Mono, with licences
 logo/                   the emblem with the name, alone, small, and for dark backgrounds
 bookworm/               reading and asleep
@@ -37,3 +45,11 @@ motion.md               what moves, when, and for how long
 - Dots show a level and always carry words. No stars, scores or verdicts.
 - With reduced motion on, nothing animates.
 - Under 64px, use `logo/notavibe-mark-small.svg`.
+
+## What's a mockup
+
+- Nothing is saved or sent. Signing in, checking out and claiming only move between pages.
+- Package readings are real, from the notavibe catalogue, read 18 to 26 December 2026. Only zod, left-pad and json-schema-spec have a page here. Other books open their page on notavibe.dev.
+- Sam Rivera, tidy-forms and pocket-cache are made up.
+- `scripts/site.js` adds to pages that already work as links and forms. In the app, the server does the searching, filtering and comparing.
+- The animation of a tapped book opening into its page isn't here yet.

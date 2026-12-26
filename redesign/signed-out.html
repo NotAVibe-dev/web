@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Signing out and leaving | notavibe</title>
+<link rel="icon" href="logo/notavibe-mark-small.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/components.css">
+<link rel="stylesheet" href="styles/pages.css">
+<script src="scripts/site.js" defer></script>
+</head>
+<body>
+<div class="page-signed-out body u-min-h-100vh u-flex u-dir-column u-bg-paper u-color-ink">
+<div class="nv">
+<header class="nv-header"><a class="nv-logo" href="index.html"><svg aria-hidden="true" class="nv-mark" viewBox="4 4 64 64"><path d="M7 9h32a26 26 0 0 1 26 26v28H53V36a17 17 0 0 0-34 0v27H7z" fill="#ffd34d" stroke="#25271f" stroke-linejoin="round" stroke-width="4"></path><path d="M19 63V36a17 17 0 0 1 34 0v27z" fill="#25271f"></path><path d="M21.5 63V36.5a14.5 14.5 0 0 1 29 0V63z" fill="#a8d672"></path><path d="M19 63h34" fill="none" stroke="#25271f" stroke-width="4"></path><g fill="#fffef9" stroke="#25271f" stroke-width="2.8"><circle cx="29.5" cy="39" r="6.4"></circle><circle cx="42.5" cy="39" r="6.4"></circle></g><g fill="#25271f"><circle cx="30.8" cy="39.8" r="2.9"></circle><circle cx="43.8" cy="39.8" r="2.9"></circle></g></svg>notavibe</a>
+<nav aria-label="Main"><a href="shelves.html">Shelves</a><a href="https://notavibe.dev/docs/">Docs</a></nav>
+<div class="nv-header__end"><a href="sign-in.html">Sign in</a><span class="nv nv-inline"><a class="nv-btn nv-btn--secondary nv-btn--compact" href="index.html">Connect</a></span></div></header></div>
+<main class="wrap">
+<h1 class="title">Signing out and leaving</h1>
+<p class="lead u-mt-14 u-max-w-46ch">Leaving should be as easy as coming in. These are the messages people see along the way.</p>
+<ul class="cards">
+<li>
+<article class="nv nv-card nv-message nv-message--done">
+<div class="nv-card__bar"><span>Signed out</span></div>
+<div class="nv-message__in">
+<h2>You’re signed out</h2>
+<p>Your books are safe on your shelf for next time. You can still browse without an account.</p>
+<div class="nv-message__go"><a class="nv-btn nv-btn--primary" href="shelves.html">Back to the shelves</a><a class="nv-btn nv-btn--secondary" href="sign-in.html">Sign in</a></div></div></article></li>
+<li>
+<article class="nv nv-card nv-message nv-message--done">
+<div class="nv-card__bar"><span>Signed out everywhere</span></div>
+<div class="nv-message__in">
+<h2>Signed out on all devices</h2>
+<p>Every device has to sign in again, including this one. You may still be signed in to GitHub itself.</p>
+<div class="nv-message__go"><a class="nv-btn nv-btn--primary" href="sign-in.html">Sign in</a></div></div></article></li>
+<li>
+<article class="nv nv-card nv-message nv-message--ask">
+<div class="nv-card__bar"><span>Check it’s you</span></div>
+<div class="nv-message__in">
+<h2>Sign in again first</h2>
+<p>Before we delete an account, we need a sign-in from the last 10 minutes. Nothing has been deleted.</p>
+<div class="nv-message__go"><span class="nv nv-inline"><a class="nv-btn nv-provider nv-btn--primary" href="signed-out.html"><svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path></svg>Sign in with GitHub</a></span><span class="nv nv-inline"><a class="nv-textbtn" href="account.html">Keep my account</a></span></div></div></article></li>
+<li>
+<article class="nv nv-card nv-message nv-message--stuck">
+<div class="nv-card__bar"><span>Last check</span></div>
+<div class="nv-message__in">
+<h2>Delete your account?</h2>
+<p>This can’t be undone. Your books, claims and sign-ins go with it.</p>
+<div class="nv-message__go">
+<div class="nv nv-field"><label for="f0">Type sam@example.com to confirm</label><input autocomplete="off" data-unlocks="sam@example.com" id="f0" type="email" value/></div><span class="nv nv-inline"><button class="nv-btn nv-btn--danger" data-say="This is a mockup, so nothing was deleted. The Deleted card shows what comes next." disabled type="button">Delete my account</button></span><span class="nv nv-inline"><a class="nv-textbtn" href="account.html">Keep my account</a></span></div></div></article></li>
+<li>
+<article class="nv nv-card nv-message nv-message--info">
+<div class="nv-card__bar"><span>Deleted</span></div>
+<div class="nv-message__in">
+<h2>Your account is deleted</h2>
+<p>You’re signed out everywhere. Copies in our backups are gone within 45 days.</p>
+<p>Come back any time. You’d start with a new, empty card.</p>
+<div class="nv-message__go"><span class="nv nv-inline"><a class="nv-btn nv-btn--primary" href="index.html">Go to the home page</a></span></div></div></article></li></ul>
+<p class="u-m-28-0-0 u-min-h-24" role="status"></p></main>
+<div class="nv">
+<footer class="nv-footer">
+<div><span>notavibe, 2026</span><a href="https://notavibe.dev/docs/">Docs</a><a href="https://notavibe.dev/support/">Support</a><a href="https://notavibe.dev/privacy/">Privacy</a></div></footer></div></div>
+</body>
+</html>
