@@ -54,8 +54,8 @@ export async function checkWithdraw({ csp, front = path.join(ROOT, "frontend"), 
 
   // One browser and one server per test, so nothing late from one test counts in another.
   // noErrors: false for prototype.html, which has page errors of its own here. answer: status of the ingestion host. delay(host, path): ms before PostHog answers. page: ms before a page answers.
-  async function open({ answer = 200, delay = () => 20, page: pageDelay = 0, memory = false } = {}) {
-    const hits = [];
+  async function open({ answer = 200, delay = () => 20, page: pageDelay = 0, memory = false, blocked = false } = {}) {
+    const hits = [], slow = { page: pageDelay };
     const server = https.createServer(tls, async (req, res) => {
       const host = (req.headers.host || "").split(":")[0], u = new URL(req.url, "https://" + host);
       const chunks = []; for await (const c of req) chunks.push(c);
@@ -72,19 +72,29 @@ export async function checkWithdraw({ csp, front = path.join(ROOT, "frontend"), 
       if (u.pathname.endsWith("/")) f = path.join(f, "index.html");
       if (host !== "notavibe.dev" || !f.startsWith(front) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end(); }
       const type = TYPES[path.extname(f)] || "application/octet-stream", html = type.startsWith("text/html");
-      if (html) await sleep(pageDelay);
+      if (html) await sleep(slow.page);
       res.writeHead(200, { "content-type": type, "cache-control": "no-cache", ...(html ? { "content-security-policy": csp } : {}) });
       res.end(fs.readFileSync(f));
     });
     await new Promise((r) => server.listen(0, "127.0.0.1", r));
     const to = `127.0.0.1:${server.address().port}`;
-    const browser = await chromium.launch({
+    const launch = {
       channel: process.env.CHECK_CHANNEL || "chrome",
       // PostHog counts no automated browser, so this one says it is an ordinary Chrome.
       args: [`--host-resolver-rules=MAP *:443 ${to}, MAP * ${to}`, "--ignore-certificate-errors", "--disable-blink-features=AutomationControlled"],
       ignoreDefaultArgs: memory ? ["--disable-back-forward-cache"] : undefined,
-    });
-    const ctx = await browser.newContext({ ignoreHTTPSErrors: true, userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36" });
+    };
+    const profile = { ignoreHTTPSErrors: true, userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36" };
+    let browser, ctx, dir = "";
+    if (blocked) { // cookies and site data switched off in Chrome's settings, which only a profile can hold
+      dir = fs.mkdtempSync(path.join(os.tmpdir(), "nv-withdraw-"));
+      fs.mkdirSync(path.join(dir, "Default"));
+      fs.writeFileSync(path.join(dir, "Default/Preferences"), JSON.stringify({ profile: { default_content_setting_values: { cookies: 2 } } }));
+      ctx = await chromium.launchPersistentContext(dir, { ...launch, ...profile });
+    } else {
+      browser = await chromium.launch(launch);
+      ctx = await browser.newContext(profile);
+    }
     const seen = { restored: 0, errors: [] };
     await ctx.exposeBinding("nvRestored", () => { seen.restored++; });
     await ctx.addInitScript(() => addEventListener("pageshow", (e) => { if (e.persisted) window.nvRestored(); }));
@@ -95,10 +105,16 @@ export async function checkWithdraw({ csp, front = path.join(ROOT, "frontend"), 
       return p;
     };
     return {
-      hits, seen, tab,
+      hits, seen, tab, slow,
       choose: (p, name) => p.locator("#nv-consent button", { hasText: name }).click({ timeout: 5000 }),
-      // Clicks "Cookie choices" and returns the moment of the click.
-      withdraw: (p) => p.evaluate(() => { const t = Date.now(); document.querySelector('.footer-legal a[href="#consent"]').click(); return t; }),
+      // Clicks "Cookie choices" and returns the moment of the click. then: what to do in the page some ms
+      // later ({ after, click } or { after, stop }), from inside, as Playwright waits for a running reload.
+      withdraw: (p, then = null) => p.evaluate((then) => {
+        const t = Date.now();
+        document.querySelector('.footer-legal a[href="#consent"]').click();
+        if (then) setTimeout(() => (then.stop ? window.stop() : document.querySelector(then.click).click()), then.after);
+        return t;
+      }, then),
       since: (t) => hits.filter((h) => h.t > t).map((h) => `+${h.t - t}ms ${h.what} ${h.events.map((e) => e.name).join(",")}`.trim()),
       ids: (from = 0) => [...new Set(hits.slice(from).flatMap((h) => h.events.map((e) => e.id)))],
       // Everything PostHog keeps on the device, as seen from this tab.
@@ -106,7 +122,7 @@ export async function checkWithdraw({ csp, front = path.join(ROOT, "frontend"), 
         const s = await p.evaluate((t) => [localStorage, sessionStorage].flatMap((x) => Object.keys(x)).filter((k) => k.includes(t)), token);
         return [...s, ...(await ctx.cookies()).map((c) => c.name).filter((n) => n.includes(token)).map((n) => "cookie " + n)].map((k) => k.replace(token, "TOKEN"));
       },
-      close: async () => { await browser.close().catch(() => {}); server.closeAllConnections(); server.close(); },
+      close: async () => { await (browser || ctx).close().catch(() => {}); if (dir) fs.rmSync(dir, { recursive: true, force: true }); server.closeAllConnections(); server.close(); },
     };
   }
 
@@ -304,6 +320,108 @@ export async function checkWithdraw({ csp, front = path.join(ROOT, "frontend"), 
     await e.withdraw(b); await sleep(2500);
     const kept = [...await e.kept(a), ...await e.kept(b)];
     expect(!kept.length, `left on the device: ${kept.join(", ")}`);
+  });
+  // 11. Two tabs that both ask. The last choice stands, in both, however long a page takes to load.
+  const decision = (p) => p.evaluate((k) => localStorage.getItem(k), DECISION);
+  const bars = async (...tabs) => (await Promise.all(tabs.map((p) => p.locator("#nv-consent").count()))).join(",");
+  const second = async (e, a, opened) => {
+    if (!opened) return e.tab();
+    const [b] = await Promise.all([a.context().waitForEvent("page"), a.evaluate(() => { window.open("https://notavibe.dev/"); })]);
+    await b.waitForLoadState("load"); return b;
+  };
+  for (const [first, last] of [["Accept", "Decline"], ["Decline", "Accept"]]) for (const opened of [false, true]) for (const page of [0, 500, 2000, 5000]) for (const gap of [300, 2500])
+    test(`two bars, ${first} then ${last} ${gap} ms later, ${opened ? "one tab opened by the other" : "separate tabs"}, reload ${page} ms`, {}, async (e, expect) => {
+      const a = await e.tab(), b = await second(e, a, opened); await sleep(500);
+      e.slow.page = page;
+      await e.choose(a, first); await sleep(gap);
+      const n = e.hits.length;
+      await e.choose(b, last); await sleep(page + 3500);
+      expect(await decision(b) === (last === "Accept" ? "1" : "0"), `the choice "${last}" is stored as ${await decision(b)}`);
+      expect(await bars(a, b) === "0,0", `bars in the two tabs: ${await bars(a, b)}`);
+      if (last === "Decline") {
+        const kept = [...await e.kept(a), ...await e.kept(b)].filter((k) => !k.startsWith("__ph_opt_in_out_"));
+        expect(!kept.length, `Decline left ${kept.join(", ")}`);
+      } else {
+        for (const p of [a, b]) { await p.bringToFront(); await p.locator("#theme-btn").click(); }
+        await sleep(4000);
+        const ids = e.ids(n).filter((id) => id !== "$posthog_cookieless");
+        // Without any delay the other tab can start PostHog before this one has saved its id: two visitors.
+        expect(ids.length === 1 || (page === 0 && ids.length === 2), `the two tabs count as ${ids.length} visitors: ${ids}`);
+      }
+    });
+  // 12. Withdraw in one tab and choose again while the other one is still reloading.
+  for (const choice of ["Accept", "Decline"]) for (const page of [0, 500, 2000, 5000]) test(`withdraw, ${choice} again, the other tab reloads for ${page} ms`, {}, async (e, expect) => {
+    const a = await e.tab(); await sleep(500);
+    await e.choose(a, "Accept"); await sleep(3500);
+    const old = e.ids(), b = await e.tab(); await sleep(2500);
+    e.slow.page = page;
+    const n = e.hits.length;
+    if (page) await e.withdraw(b, { after: 150, click: `#nv-consent [data-nv-consent="${choice === "Accept" ? "accept" : "reject"}"]` });
+    else { await e.withdraw(b); await sleep(700); await e.choose(b, choice); }
+    await sleep(page * 2 + 5000);
+    expect(await decision(b) === (choice === "Accept" ? "1" : "0"), `the choice is stored as ${await decision(b)}`);
+    // Without a delay the other tab was back, and asked, before the new choice was made.
+    expect(await bars(a, b) === (page ? "0,0" : "1,0"), `bars in the two tabs: ${await bars(a, b)}`);
+    expect(old.length === 1 && !e.ids(n).includes(old[0]), "the old id was used again");
+  });
+  // 13. The reload is slow, and the visitor goes on or presses Stop: the page works and asks.
+  const works = (p) => p.evaluate(() => fetch("/robots.txt").then((r) => r.ok || r.status, (x) => x.message));
+  for (const memory of [true, false]) test(`leave before the reload is through, then Back${memory ? "" : ", without memory"}`, { memory }, async (e, expect) => {
+    const p = await e.tab(); await sleep(500);
+    await e.choose(p, "Accept"); await sleep(3000);
+    e.slow.page = 2500;
+    const t = await e.withdraw(p, { after: 400, click: '.footer-legal a[href="/privacy/"]' }); await p.waitForURL("**/privacy/"); await sleep(500);
+    e.slow.page = 0;
+    await p.evaluate(() => history.back()); await sleep(3000);
+    expect(await bars(p) === "1", "no banner after Back");
+    expect(await works(p) === true, `the page's own requests are blocked: ${await works(p)}`);
+    expect(!e.since(t).length, `requests to PostHog after the click: ${e.since(t).join("; ")}`);
+  });
+  test("Stop while the page reloads", {}, async (e, expect) => {
+    const p = await e.tab(); await sleep(500);
+    await e.choose(p, "Accept"); await sleep(3000);
+    e.slow.page = 4000;
+    await p.evaluate(() => { window.same = true; });
+    const t = await e.withdraw(p, { after: 500, stop: true }); await sleep(6000);
+    expect(await p.evaluate(() => window.same === true), "the reload went through, so this proves nothing");
+    expect(await bars(p) === "1", "no banner after Stop");
+    expect(await works(p) === true, `the page's own requests are blocked: ${await works(p)}`);
+    expect(!e.since(t).length, `requests to PostHog after the click: ${e.since(t).join("; ")}`);
+    e.slow.page = 0;
+    const n = e.hits.length;
+    await e.choose(p, "Decline"); await sleep(4000);
+    expect(await decision(p) === "0" && await bars(p) === "0", "the choice after Stop does not hold");
+    expect(e.hits.slice(n).flatMap((h) => h.events).filter((x) => x.name === "$pageview").length === 1, "the visit after Stop is not counted once");
+  });
+  // 14. With the keyboard: two Tabs from "Cookie choices" to the first button.
+  for (const running of [true, false]) test(`keyboard, PostHog ${running ? "running" : "not loaded"}`, {}, async (e, expect) => {
+    const p = await e.tab(); await sleep(500);
+    if (running) { await e.choose(p, "Accept"); await sleep(3000); }
+    await p.locator('.footer-legal a[href="#consent"]').focus(); await p.keyboard.press("Enter"); await sleep(2500);
+    await p.keyboard.press("Tab"); await p.keyboard.press("Tab");
+    const at = await p.evaluate(() => document.activeElement.textContent.trim().slice(0, 30));
+    expect(at === "Decline", `two Tabs lead to "${at}"`);
+  });
+  // 15. The browser blocks cookies and storage.
+  times(3, (i) => test(`storage blocked, Back, run ${i}`, { blocked: true, memory: true, page: 300, delay: () => 60 }, async (e, expect) => {
+    const p = await e.tab(); await sleep(500);
+    await e.choose(p, "Accept"); await sleep(i * 1500);
+    await p.locator('.footer-legal a[href="/privacy/"]').click(); await p.waitForURL("**/privacy/"); await sleep(800);
+    await p.locator('a[href*="#consent"]').first().click(); await p.waitForSelector("#nv-consent"); await sleep(500);
+    const t = Date.now();
+    await p.evaluate(() => history.go(-2)); await sleep(5000);
+    // Chrome keeps no page in memory that listens on a BroadcastChannel; then Back loads it anew.
+    expect(!e.since(t).length, `requests to PostHog after Back: ${e.since(t).join("; ")}`);
+    expect(await bars(p) === "1", "no banner after Back");
+  }));
+  test("storage blocked, two tabs", { blocked: true }, async (e, expect) => {
+    const a = await e.tab(); await sleep(500); await e.choose(a, "Accept"); await sleep(3000);
+    const b = await e.tab(); await sleep(500); await e.choose(b, "Accept"); await sleep(3000);
+    expect(e.hits.some((h) => h.events.length), "nothing was sent before the withdrawal, so this proves nothing");
+    const t = await e.withdraw(b); await sleep(1500);
+    await a.bringToFront(); await a.locator("#theme-btn").click(); await sleep(4500);
+    expect(!e.since(t).length, `requests to PostHog after the click: ${e.since(t).join("; ")}`);
+    expect(await bars(a, b) === "1,1", `bars in the two tabs: ${await bars(a, b)}`);
   });
 
   const count = tests.length;

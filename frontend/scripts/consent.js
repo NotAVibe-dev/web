@@ -69,7 +69,8 @@
       var v = localStorage.getItem(DECISION_KEY);
       if (v === "1" || v === "0") return v;
     } catch (e) {}
-    var m = document.cookie.match(new RegExp("(?:^|; )" + DECISION_KEY + "=([01])(?:;|$)"));
+    var m = null;
+    try { m = document.cookie.match(new RegExp("(?:^|; )" + DECISION_KEY + "=([01])(?:;|$)")); } catch (e) {}
     return m ? m[1] : null;
   }
 
@@ -173,6 +174,7 @@
       "border-top:1px solid var(--volt-border,rgba(11,13,16,.12));",
       "padding:20px 24px;box-shadow:0 -8px 32px rgba(0,0,0,.18);",
       "font-family:var(--font-sans,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif)}",
+      "#nv-consent:focus{outline:none}",
       "#nv-consent .nv-c-inner{max-width:1120px;margin:0 auto;display:flex;",
       "flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px}",
       "#nv-consent p{margin:0;max-width:64ch;font-size:14px;line-height:1.65;",
@@ -234,53 +236,87 @@
 
   function decide(accepted) {
     var decision = accepted ? "1" : "0";
-    // Another tab may have left something since this page loaded.
-    if (decisionStored() !== decision) forget(true);
-    try {
-      load(decision);
-      // Until array.js has arrived these calls wait in the snippet's queue.
-      if (accepted) posthog.opt_in_capturing();
-      else posthog.opt_out_capturing();
-    } catch (e) {}
+    // Only overwrite an earlier choice, never delete it first: another tab would see the gap.
+    if (decisionStored() !== decision) forget([DECISION_KEY]);
+    if (!locked) {
+      try {
+        load(decision);
+        // Until array.js has arrived these calls wait in the snippet's queue.
+        if (accepted) posthog.opt_in_capturing();
+        else posthog.opt_out_capturing();
+      } catch (e) {}
+    }
     // PostHog writes this same key when array.js is loaded. Writing it here too keeps
     // the choice when array.js is slow or blocked; PostHog reads it on its next load.
     // It is written only after a click, never before.
-    try { localStorage.setItem(DECISION_KEY, decision); } catch (e) {}
+    try { setItem.call(localStorage, DECISION_KEY, decision); } catch (e) {}
     close();
+    if (locked) location.reload(); // PostHog can't start on this page view any more
   }
 
   /* Remove what PostHog keeps on this device: every cookie and storage entry with our
-   * token in its name. The decision itself goes only when `all` is set. */
-  function forget(all) {
-    function ours(name) {
-      return name.indexOf(TOKEN) !== -1 && (all || name.indexOf(DECISION_KEY) !== 0);
-    }
+   * token in its name, except the names in `kept`. */
+  function forget(kept) {
+    function ours(name) { return name.indexOf(TOKEN) !== -1 && kept.indexOf(name) === -1; }
     ["localStorage", "sessionStorage"].forEach(function (kind) {
       try {
         Object.keys(window[kind]).filter(ours).forEach(function (k) { window[kind].removeItem(k); });
       } catch (e) {}
     });
-    document.cookie.split("; ").forEach(function (c) {
-      var name = c.split("=")[0];
-      if (ours(name)) document.cookie = name + "=; path=/; max-age=0; secure; samesite=lax";
-    });
+    try {
+      document.cookie.split("; ").forEach(function (c) {
+        var name = c.split("=")[0];
+        if (ours(name)) document.cookie = name + "=; path=/; max-age=0; secure; samesite=lax";
+      });
+    } catch (e) {}
   }
 
-  /* Stop a running PostHog. Its script can't be unloaded, and it has no switch for what
+  /* Cut off a running PostHog. Its script can't be unloaded, and it has no switch for what
    * it still holds: events waiting to be sent, retries, scripts it is about to fetch. So
-   * the page forbids itself every further connection and script, which also covers what
-   * PostHog would send when a page is left, and then reloads without PostHog. The policy
-   * ends with this page view. */
+   * for the rest of this page view
+   *   - the browser allows connections and scripts only to and from this site and
+   *     Turnstile, which also covers what PostHog would send when a page is left;
+   *   - whatever PostHog writes under our token is dropped. Another tab may have a new
+   *     choice and a new id by then, and this page must not write the old one over it.
+   * The page itself keeps working, also when the reload that follows is slow or stopped.
+   * A new third party on the page has to be added here as well as to the site's policy. */
+  var locked = false;
+  var setItem = Storage.prototype.setItem; // our own way in, lock() closes the usual one
   function lock() {
+    if (locked) return;
+    locked = true;
     var meta = document.createElement("meta");
     meta.httpEquiv = "Content-Security-Policy";
-    meta.content = "connect-src 'none'; script-src 'none'";
+    meta.content = "connect-src 'self' blob: data:; " +
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://challenges.cloudflare.com";
     document.head.appendChild(meta);
+    // Chosen, but array.js has not arrived yet: when it does, it finds nothing to run.
+    if (Array.isArray(window.posthog)) {
+      window.posthog._i = [];
+      window.posthog.length = 0;
+    }
+    try {
+      Storage.prototype.setItem = function (k, v) {
+        if (String(k).indexOf(TOKEN) === -1) setItem.call(this, k, v);
+      };
+      var cookie = Object.getOwnPropertyDescriptor(Document.prototype, "cookie");
+      Object.defineProperty(document, "cookie", {
+        configurable: true,
+        get: function () { return cookie.get.call(document); },
+        set: function (v) {
+          if (String(v).indexOf(TOKEN) === -1 || /max-age=0/.test(v)) cookie.set.call(document, v);
+        },
+      });
+    } catch (e) {}
   }
 
   /* Re-opening the choice. Withdrawal has to be as easy as granting, so the
    * footer control and /privacy/'s section 4 both land here — from any page,
    * via the /#consent hash. The visitor is back to having made no choice.
+   *
+   * ONLY THIS FUNCTION AND decide() CHANGE THE STORED CHOICE, and both run only in the tab
+   * the visitor clicked in. Every other tab stops and reloads (restart() below) and leaves
+   * the choice alone: by the time it reacts, the visitor may have made a new one.
    *
    * DO NOT put a "Cookie choices" link on prototype.html. That page is
    * HASH-ROUTED: its parseHash() reads the first path segment as a route name,
@@ -293,20 +329,29 @@
   function withdraw() {
     if (started) {
       lock();
-      try { posthog.clear_opt_in_out_capturing(); } catch (e) {}
-      // The script lives until the reload is through and could write once more.
-      window.addEventListener("pagehide", function () { forget(true); });
+      try { if (!Array.isArray(posthog)) posthog.clear_opt_in_out_capturing(); } catch (e) {}
     }
-    forget(true);
+    forget([]);
+    if (bus) bus.postMessage("withdrawn");
     // The hash is a request, not a place: left in the address, it would drop the next
     // choice on a reload, and a second click on the link would do nothing.
-    if (location.hash === "#consent") {
-      try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
-    }
-    if (started) location.reload(); // comes back without a decision, so with the banner
-    else open();
+    address(started ? { nvConsent: "asked" } : null);
+    open();
+    focus();
+    if (started) location.reload(); // for a page without PostHog; the banner is there again after it
   }
   window.nvConsent = { open: withdraw };
+
+  function address(state) {
+    var hash = location.hash === "#consent" ? "" : location.hash;
+    try { history.replaceState(state, "", location.pathname + location.search + hash); } catch (e) {}
+  }
+  // Whoever asked for the choice with the keyboard goes on from the banner.
+  function focus() {
+    if (!node) return;
+    node.tabIndex = -1;
+    node.focus({ preventScroll: true });
+  }
 
   window.addEventListener("hashchange", function () {
     if (location.hash === "#consent") withdraw();
@@ -316,18 +361,26 @@
    * browser keeps this page in memory after the visitor went on (Back brings it to life
    * again, PostHog included). Then PostHog here runs on a choice that no longer stands. */
   function restart() {
-    if (decisionStored() === null) return withdraw();
     lock();
+    if (decisionStored() === null) open();
     location.reload();
   }
   window.addEventListener("storage", function (e) {
     // key is null when all storage was cleared.
-    if (started && (e.key === null || (e.key === DECISION_KEY && e.newValue !== started))) restart();
+    if (started && !locked && (e.key === null || (e.key === DECISION_KEY && e.newValue !== started))) restart();
   });
+  // Where the browser blocks storage there are no storage events, so tabs tell each other.
+  var bus = null;
+  try { void localStorage.length; } catch (e) {
+    try {
+      bus = new BroadcastChannel("nv-consent");
+      bus.onmessage = function () { if (started && !locked) restart(); };
+    } catch (e2) {}
+  }
   // The decision and PostHog's random id: withdrawn and accepted again gives a new id.
   function standing() {
-    var kept = document.cookie;
-    try { kept = decodeURIComponent(kept); } catch (e) {}
+    var kept = "";
+    try { kept = document.cookie; kept = decodeURIComponent(kept); } catch (e) {}
     try { kept = (localStorage.getItem("ph_" + TOKEN + "_posthog") || "") + kept; } catch (e) {}
     return decisionStored() + " " + (kept.match(/"distinct_id":"([^"]+)"/) || [])[1];
   }
@@ -346,7 +399,9 @@
   window.addEventListener("pagehide", function () { left = standing(); forgetTab(); });
   window.addEventListener("visibilitychange", function () { if (left !== null) forgetTab(); });
   window.addEventListener("pageshow", function (e) {
-    if (e.persisted && started && standing() !== left) return restart();
+    // No decision to be found also means storage is blocked: then nobody can tell whether
+    // the choice still stands, and the visitor is asked again.
+    if (e.persisted && started && (locked || decisionStored() === null || standing() !== left)) return restart();
     left = null;
   });
 
@@ -356,8 +411,10 @@
    * banner and no PostHog. Reading the key stores nothing. Without an Accept, an
    * id a script of an earlier page view may have left behind goes as well. */
   var decision = decisionStored();
-  if (decision !== "1") forget(false);
+  if (decision !== "1") forget([DECISION_KEY, DECISION_KEY + "_out_at"]);
   if (location.hash === "#consent") withdraw();
-  else if (decision === null) open();
-  else load(decision);
+  else if (decision === null) {
+    open();
+    if (history.state && history.state.nvConsent) { address(null); focus(); }
+  } else load(decision);
 })();
