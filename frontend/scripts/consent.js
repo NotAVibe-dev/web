@@ -331,10 +331,23 @@
     try { kept = (localStorage.getItem("ph_" + TOKEN + "_posthog") || "") + kept; } catch (e) {}
     return decisionStored() + " " + (kept.match(/"distinct_id":"([^"]+)"/) || [])[1];
   }
-  var left = null;
-  window.addEventListener("pagehide", function () { left = standing(); });
+  /* A page without this script (/privacy/, /docs/, /support/) can't delete anything when
+   * the choice is withdrawn in another tab. So what PostHog keeps for this tab alone, its
+   * window id, doesn't stay when the page is left. A visible page gets visibilitychange
+   * right after pagehide: by then PostHog's own pagehide code has run too. */
+  function forgetTab() {
+    try {
+      Object.keys(sessionStorage).forEach(function (k) {
+        if (k.indexOf(TOKEN) !== -1) sessionStorage.removeItem(k);
+      });
+    } catch (e) {}
+  }
+  var left = null; // what stood when the page was left, null while it is open
+  window.addEventListener("pagehide", function () { left = standing(); forgetTab(); });
+  window.addEventListener("visibilitychange", function () { if (left !== null) forgetTab(); });
   window.addEventListener("pageshow", function (e) {
-    if (e.persisted && started && standing() !== left) restart();
+    if (e.persisted && started && standing() !== left) return restart();
+    left = null;
   });
 
   /* ON PAGE LOAD. /#consent asks for a new choice, so the old one is forgotten

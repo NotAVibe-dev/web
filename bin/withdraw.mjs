@@ -4,7 +4,7 @@
 //
 //   node bin/withdraw.mjs [frontend directory] [part of a test's name]
 //
-// npm run check runs it too. Alone it takes about a minute and a half.
+// npm run check runs it too. Alone it takes two to three minutes.
 //
 // Chrome sends every host name to one local server that plays notavibe.dev and PostHog, instead of
 // Playwright's request interception: only the server sees what Chrome still sends while a page is being
@@ -43,7 +43,7 @@ function events(body) {
   if (m) s = Buffer.from(decodeURIComponent(m[1]), "base64").toString();
   try {
     const j = JSON.parse(s);
-    return (Array.isArray(j) ? j : j.batch || [j]).filter((e) => e.event).map((e) => ({ name: e.event, id: e.distinct_id ?? e.properties?.distinct_id, chain: e.properties?.$elements_chain || "" }));
+    return (Array.isArray(j) ? j : j.batch || [j]).filter((e) => e.event).map((e) => ({ name: e.event, id: e.distinct_id ?? e.properties?.distinct_id, session: e.properties?.$session_id, chain: e.properties?.$elements_chain || "" }));
   } catch { return []; }
 }
 
@@ -271,6 +271,40 @@ export async function checkWithdraw({ csp, front = path.join(ROOT, "frontend"), 
       await p.goto("https://notavibe.dev/"); await sleep(2500);
     }
   });
+  // 10. The pages without consent.js can't delete anything, so the home page leaves no window id behind.
+  for (const [href, wait, answer] of [["/privacy/", 600, 200], ["/docs/", 1500, 200], ["/support/", 3500, 200], ["/privacy/", 5000, 200], ["/docs/", 3000, 500], ["/prototype.html", 3000, 200]])
+    for (const memory of [false, true]) test(`leave for ${href} ${wait} ms after ${answer === 200 ? "Accept" : "Accept, PostHog answers 500"}${memory ? ", with memory" : ""}`, { memory, answer, page: 300, delay: () => 60, noErrors: false }, async (e, expect) => {
+      const own = (p) => p.evaluate((t) => Object.keys(sessionStorage).filter((k) => k.includes(t)).map((k) => k.replace(t, "TOKEN")), token);
+      const session = (from) => [...new Set(e.hits.slice(from).flatMap((h) => h.events.map((x) => x.session)))].join();
+      const p = await e.tab(href === "/prototype.html" ? href : "/"); await sleep(500);
+      if (href === "/prototype.html") await p.locator("#nv-consent button", { hasText: "Accept" }).dispatchEvent("click"); // its password card lies over the banner
+      else await e.choose(p, "Accept");
+      await sleep(wait);
+      if (wait > 1000) expect((await own(p)).length > 0, "PostHog kept nothing for this tab, so this proves nothing");
+      const to = href === "/prototype.html" ? "/support/" : href;
+      const leave = () => p.evaluate((h) => { document.getElementById("theme-btn")?.click(); const a = document.createElement("a"); a.href = h; document.body.append(a); a.click(); }, to);
+      await leave(); await p.waitForURL("**" + to); await sleep(1000);
+      let kept = await own(p);
+      expect(!kept.length, `left in the tab on ${to}: ${kept.join(", ")}`);
+      // Back, use the page, and leave again.
+      const n = e.hits.length;
+      await p.evaluate(() => history.back()); await sleep(2500);
+      if (memory && href !== "/prototype.html") expect(e.seen.restored > 0, "Chrome did not keep the page in memory, so this proves nothing");
+      await p.mouse.wheel(0, 600); await sleep(4000);
+      if (wait > 1000 && answer === 200 && e.hits.slice(n).some((h) => h.events.length)) expect(session(0).split(",").length === 1, `Back started a new session: ${session(0)}`);
+      await leave(); await p.waitForURL("**" + to); await sleep(1000);
+      kept = await own(p);
+      expect(!kept.length, `left in the tab on ${to} the second time: ${kept.join(", ")}`);
+    });
+  test("the other tab has moved on to /privacy/", {}, async (e, expect) => {
+    const a = await e.tab(); await sleep(500);
+    await e.choose(a, "Accept"); await sleep(3000);
+    await a.locator('.footer-legal a[href="/privacy/"]').click(); await a.waitForURL("**/privacy/"); await sleep(500);
+    const b = await e.tab(); await sleep(2000);
+    await e.withdraw(b); await sleep(2500);
+    const kept = [...await e.kept(a), ...await e.kept(b)];
+    expect(!kept.length, `left on the device: ${kept.join(", ")}`);
+  });
 
   const count = tests.length;
   await Promise.all(Array.from({ length: 5 }, async () => {
@@ -286,7 +320,7 @@ export async function checkWithdraw({ csp, front = path.join(ROOT, "frontend"), 
       for (const b of bad) fail("withdraw", `${t.name}: ${b}`);
     }
   }));
-  log(`withdraw  ${count} runs: Back, two tabs, during the start, PostHog failing, choosing again`);
+  log(`withdraw  ${count} runs: Back, two tabs, during the start, PostHog failing, choosing again, leaving the page`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
