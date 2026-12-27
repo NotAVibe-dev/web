@@ -360,7 +360,7 @@ async function checkOff(csp) {
     "declined earlier": { [DECISION]: "0", [DECISION + "_out_at"]: "1798000000000" },
   };
   try {
-    for (const url of ["/", "/#consent", "/prototype.html", "/prototype"]) for (const [who, storage] of Object.entries(visitors)) {
+    for (const url of ["/", "/#consent", "/prototype.html", "/prototype", "/prototype.html#consent"]) for (const [who, storage] of Object.entries(visitors)) {
       const tag = `${url}, ${who}`, expect = (ok, msg) => { if (!ok) fail("posthog off", `${tag}: ${msg}`); };
       const ctx = await browser.newContext({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36" });
       try {
@@ -386,7 +386,8 @@ async function checkOff(csp) {
         const page = await ctx.newPage();
         page.on("pageerror", (e) => { if (url[1] !== "p" || /consent\.js|events\.js|posthog/i.test(e.message + e.stack)) errors.push(e.message); }); // prototype.html has page errors of its own here
         await page.goto("https://notavibe.dev" + url, { waitUntil: "load" });
-        const before = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
+        const left = () => page.evaluate((t) => JSON.stringify([localStorage, sessionStorage].flatMap((s) => Object.entries(s)).filter(([k]) => k.includes(t)).sort()), TOKEN_KEY);
+        const gone = url.endsWith("#consent"), before = gone ? "[]" : JSON.stringify(Object.entries(storage).sort());
         await page.waitForTimeout(1000);
         expect(await page.locator("#nv-consent").count() === 0, "a cookie banner");
         if (url[1] !== "p") {
@@ -404,13 +405,16 @@ async function checkOff(csp) {
         await page.waitForTimeout(3000);
         await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2000);
         expect(ph.length === 0, `${ph.length} requests to PostHog: ${[...new Set(ph)].join(", ")}`);
-        expect(await page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort())) === before, "local storage changed");
-        const cookies = (await ctx.cookies()).map((c) => c.name).join();
-        expect(cookies === (storage[PH] ? PH : ""), `cookies afterwards: ${cookies || "none"}`);
+        const cookies = async () => (await ctx.cookies()).map((c) => c.name).join();
+        expect(await left() === before, `stored afterwards: ${await left()}`);
+        expect(await cookies() === (storage[PH] && !gone ? PH : ""), `cookies afterwards: ${await cookies() || "none"}`);
+        // Withdrawing on a page that is already open.
+        await page.evaluate(() => { location.hash = "#consent"; }); await page.waitForTimeout(300);
+        expect(await left() === "[]" && await cookies() === "", `after withdrawing: ${await left()} ${await cookies()}`);
         expect(errors.length === 0, `page errors: ${errors.join(", ")}`);
       } catch (e) { expect(false, String(e.message).split("\n")[0]); } finally { await ctx.close(); }
     }
-    log("posthog off  no request, no banner, earlier choices kept, waitlist form works (4 addresses, 3 kinds of visitor)");
+    log("posthog off  no request, no banner, earlier choices kept until withdrawn, waitlist form works (5 addresses, 3 kinds of visitor)");
   } finally { await teardown(); }
 }
 
