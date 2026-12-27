@@ -15,8 +15,8 @@
  * THE MODE IS `on_reject` (PostHog's consent shape), and it is the reason a
  * reject is not a blackout. Three states, not two:
  *
- *   pending  — nothing stored, nothing captured. PostHog blocks its own capture
- *              until a decision exists, so the banner is not racing a beacon.
+ *   pending  — nothing stored, nothing captured, and PostHog not even loaded:
+ *              no request goes to PostHog until there is a decision (load() below).
  *   accept   — the full cookied product: a first-party cookie, a stable
  *              distinct_id, cross-day and cross-session identity.
  *   reject   — STILL COUNTED, storage-free. PostHog counts the visitor with a
@@ -103,54 +103,55 @@
   /* ── PostHog loader (official snippet, unmodified) ───────────────────── */
   !function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="vu fu pu gu bu init Hu zu qu ju Gu Xl Bu Qu Du eh ih nh sh rh oh capture getExtension Uu cu hh calculateEventProperties uh register register_once register_for_session unregister unregister_for_session gh Nu dh getFeatureFlag getFeatureFlagPayload getFeatureFlagResult getAllFeatureFlags isFeatureEnabled reloadFeatureFlags updateFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys renderSurvey displaySurvey cancelPendingSurvey canRenderSurvey canRenderSurveyAsync mh identify setPersonProperties unsetPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset yh shutdown setIdentity clearIdentity get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException addExceptionStep captureLog startExceptionAutocapture stopExceptionAutocapture loadToolbar get_property getSessionProperty fh Xu createPersonProfile setInternalOrTestUser ph wu opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing get_explicit_consent_status is_capturing clear_opt_in_out_capturing Ju debug Yl Os getPageViewId captureTraceFeedback captureTraceMetric Ru".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
 
-  posthog.init(TOKEN, {
-    api_host: API_HOST,
-    defaults: "2026-05-30",
-    person_profiles: "identified_only",
-    // The consent contract: no storage, no capture, until a decision exists.
-    cookieless_mode: "on_reject",
-    // Host-scope the cookie so it never reaches app./admin. (SPEC §10.4).
-    cross_subdomain_cookie: false,
-    // SCREEN RECORDING IS LOCKED OFF HERE, ON PURPOSE — and this line, not the
-    // PostHog project setting, is what holds it.
-    //
-    // A new PostHog project arrives with session replay ON. It was on when this
-    // one was created (2026-09-19) and was turned off by hand. That switch lives
-    // in a web UI, so anyone with project access can flip it back in a moment —
-    // and the site would begin recording visitors' screens, scrolling and typing
-    // while /privacy/ §2.4 still tells them "we do not record your screen or
-    // your keystrokes". A published promise should not be one checkbox from
-    // false. The browser now refuses regardless of what the server says.
-    //
-    // Replay is expected to be switched on deliberately later. Turning it on is
-    // NOT this line alone:
-    //   1. /privacy/ §2.4 has to stop saying we don't record — and the policy
-    //      promises changes land BEFORE new processing, not after;
-    //   2. infra's gdpr-baseline.md subprocessor row says replay is off, and
-    //      that register is Gamal's sign-off;
-    //   3. consent already given does not stretch to cover it. Someone who
-    //      accepted agreed to what the policy said that day; screen recording
-    //      was not in it. Expect to reset the decision and ask again.
-    //   4. it must be ACCEPT-ONLY. Recording the screen of a visitor who just
-    //      clicked Decline is indefensible.
-    // Which is the point of putting the lock in code: the change has to come
-    // through here, where all four are written down, instead of through a
-    // checkbox where none of them are.
-    disable_session_recording: true,
-    loaded: function (ph) {
-      // PostHog's own state is the authority once array.js is here: it opens the
-      // banner for a pending visitor (if the early check below did not already) and
-      // closes one the early check opened when PostHog knows of a decision.
-      if (ph.get_explicit_consent_status() === "pending") open();
-      else if (!reopened && location.hash !== "#consent") close();
-      if (location.hash === "#consent") open();
-    },
-  });
+  /* The snippet above only defines window.posthog. posthog.init() is what fetches
+   * array.js (and then its config and extra scripts) from PostHog, which shows
+   * PostHog the visitor's IP address. So it runs only once a decision exists: at
+   * page load for a visitor who decided earlier, otherwise from decide(). Before
+   * that, posthog.capture does not exist and events.js skips its events. */
+  var started = false;
+  function load() {
+    if (started) return;
+    started = true;
+    posthog.init(TOKEN, {
+      api_host: API_HOST,
+      defaults: "2026-05-30",
+      person_profiles: "identified_only",
+      // The consent contract: no storage, no capture, until a decision exists.
+      cookieless_mode: "on_reject",
+      // Host-scope the cookie so it never reaches app./admin. (SPEC §10.4).
+      cross_subdomain_cookie: false,
+      // SCREEN RECORDING IS LOCKED OFF HERE, ON PURPOSE — and this line, not the
+      // PostHog project setting, is what holds it.
+      //
+      // A new PostHog project arrives with session replay ON. It was on when this
+      // one was created (2026-09-19) and was turned off by hand. That switch lives
+      // in a web UI, so anyone with project access can flip it back in a moment —
+      // and the site would begin recording visitors' screens, scrolling and typing
+      // while /privacy/ §2.4 still tells them "we do not record your screen or
+      // your keystrokes". A published promise should not be one checkbox from
+      // false. The browser now refuses regardless of what the server says.
+      //
+      // Replay is expected to be switched on deliberately later. Turning it on is
+      // NOT this line alone:
+      //   1. /privacy/ §2.4 has to stop saying we don't record — and the policy
+      //      promises changes land BEFORE new processing, not after;
+      //   2. infra's gdpr-baseline.md subprocessor row says replay is off, and
+      //      that register is Gamal's sign-off;
+      //   3. consent already given does not stretch to cover it. Someone who
+      //      accepted agreed to what the policy said that day; screen recording
+      //      was not in it. Expect to reset the decision and ask again.
+      //   4. it must be ACCEPT-ONLY. Recording the screen of a visitor who just
+      //      clicked Decline is indefensible.
+      // Which is the point of putting the lock in code: the change has to come
+      // through here, where all four are written down, instead of through a
+      // checkbox where none of them are.
+      disable_session_recording: true,
+    });
+  }
 
   /* ── Banner ──────────────────────────────────────────────────────────── */
 
   var node = null;
-  var reopened = false; // set when the visitor asks for the choice again
 
   function styles() {
     if (document.getElementById("nv-consent-css")) return;
@@ -164,7 +165,7 @@
     //
     // z-index sits BELOW the prototype's access gate (2147483000) on purpose.
     // A locked visitor is shown the password card, not a consent question, and
-    // PostHog stays in `pending` behind it — nothing stored, nothing captured.
+    // PostHog is not loaded behind it — nothing stored, nothing captured.
     // The banner is simply there once they unlock.
     css.textContent = [
       "#nv-consent{position:fixed;left:0;right:0;bottom:0;z-index:9000;",
@@ -233,6 +234,8 @@
 
   function decide(accepted) {
     try {
+      load();
+      // Until array.js has arrived these calls wait in the snippet's queue.
       if (accepted) posthog.opt_in_capturing();
       else posthog.opt_out_capturing();
     } catch (e) {}
@@ -243,10 +246,28 @@
     close();
   }
 
+  /* Forget the decision and what PostHog stored with it. PostHog removes its own
+   * when it is running; on a page where it was not loaded (a visitor who opens
+   * /#consent directly) nobody else would, so it is done here as well. */
+  function forget() {
+    try { posthog.clear_opt_in_out_capturing(); } catch (e) {}
+    var stored = "ph_" + TOKEN + "_posthog";
+    try {
+      [DECISION_KEY, DECISION_KEY + "_out_at", stored].forEach(function (k) { localStorage.removeItem(k); });
+    } catch (e) {}
+    [DECISION_KEY, stored].forEach(function (name) {
+      document.cookie = name + "=; path=/; max-age=0; secure; samesite=lax";
+    });
+  }
+
   /* Re-opening the choice. Withdrawal has to be as easy as granting, so the
    * footer control and /privacy/'s section 4 both land here — from any page,
-   * via the /#consent hash. `clear_opt_in_out_capturing` returns the visitor
-   * to `pending`, which is the honest starting state for a fresh decision.
+   * via the /#consent hash. The visitor is back to having made no choice.
+   *
+   * If PostHog was already loaded on this page view, its script stays in memory
+   * (a script can't be unloaded) and captures nothing more; an event captured
+   * just before the reset can still go out with its last batch. From the next
+   * page view on, nothing is loaded until there is a new choice.
    *
    * DO NOT put a "Cookie choices" link on prototype.html. That page is
    * HASH-ROUTED: its parseHash() reads the first path segment as a route name,
@@ -258,9 +279,7 @@
    * https://notavibe.dev/#consent instead, where no router competes. */
   window.nvConsent = {
     open: function () {
-      reopened = true;
-      try { posthog.clear_opt_in_out_capturing(); } catch (e) {}
-      try { localStorage.removeItem(DECISION_KEY); localStorage.removeItem(DECISION_KEY + "_out_at"); } catch (e) {}
+      forget();
       open();
     },
   };
@@ -269,11 +288,11 @@
     if (location.hash === "#consent") window.nvConsent.open();
   });
 
-  /* SHOW THE BANNER WITHOUT WAITING FOR POSTHOG. `loaded` only fires once array.js
-   * has arrived from eu-assets, about 2 s late on a slow phone, which made the
-   * banner the page's largest late paint. A visitor who has decided has PostHog's
-   * decision key in localStorage ("1" or "0"); anyone without it is pending, so the
-   * banner can open now. Reading the key stores nothing. `loaded` above still has
-   * the last word. */
-  if (decisionStored() === null || location.hash === "#consent") open();
+  /* ON PAGE LOAD. /#consent asks for a new choice, so the old one is forgotten
+   * and nothing is loaded. A visitor who decided earlier has PostHog's decision
+   * key ("1" or "0") and gets PostHog, without a banner. Anyone else gets the
+   * banner and no PostHog. Reading the key stores nothing. */
+  if (location.hash === "#consent") window.nvConsent.open();
+  else if (decisionStored() === null) open();
+  else load();
 })();

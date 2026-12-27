@@ -881,7 +881,7 @@ class Component extends DCLogic {
 
      Deliberately layered UNDER the access gate (z-index 2147483000 vs 9000): a
      locked visitor gets the password card, not a consent question, and PostHog
-     sits in `pending` behind it — nothing stored, nothing captured — until they
+     is not loaded behind it — nothing stored, nothing captured — until they
      are through. Appended to <body> rather than into the app root, so the
      runtime's dc.replaceWith swap leaves it standing.
 

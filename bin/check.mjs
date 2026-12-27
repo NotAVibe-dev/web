@@ -14,7 +14,8 @@
 //   6. consent the banner and PostHog under the real https://notavibe.dev origin (consent.js
 //             switches itself off on 127.0.0.1), files served from frontend/ by Playwright,
 //             site CSP enforced: banner timing, what is stored before and after each choice,
-//             no banner flash for a decided visitor, the #consent and footer reopen paths,
+//             no request to PostHog before a choice, one counted visit after it, no banner
+//             flash for a decided visitor, the #consent and footer reopen paths, prototype.html,
 //             and the same with PostHog's script host blocked
 // Exits 1 if any check fails.
 //
@@ -30,6 +31,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
@@ -245,9 +247,21 @@ async function checkConsent(csp) {
   const DECISION = "__ph_opt_in_out_" + TOKEN_KEY;
   const PH_COOKIE = "ph_" + TOKEN_KEY + "_posthog";
   browser = await chromium.launch({ channel: process.env.CHECK_CHANNEL || "chrome", handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
-  // assets: "slow" delays array.js by 3 s (a slow phone), "blocked" aborts eu-assets entirely.
-  async function visit({ assets = "slow", storage = null, cookie = null, hash = "" } = {}) {
-    const ctx = await browser.newContext();
+  // The names of the events in a request to PostHog's ingestion host.
+  const events = (req) => {
+    const buf = req.postDataBuffer() || Buffer.alloc(0);
+    let s = buf.toString();
+    try { s = zlib.gunzipSync(buf).toString(); } catch {}
+    const m = s.match(/^data=([^&]+)/);
+    if (m) s = Buffer.from(decodeURIComponent(m[1]), "base64").toString();
+    return [...s.matchAll(/"event":"([^"]+)"/g)].map((x) => x[1]).join(",");
+  };
+  // assets: "slow" delays array.js by 3 s (a slow phone), "open" does not, "blocked" aborts eu-assets entirely.
+  async function visit({ assets = "slow", storage = null, cookie = null, hash = "", file = "" } = {}) {
+    // PostHog counts no automated browser, so this one says it is an ordinary Chrome. Nothing is
+    // sent either way: the ingestion host is stubbed below.
+    const ctx = await browser.newContext({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36" });
+    await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }));
     if (cookie) await ctx.addCookies([{ name: cookie[0], value: cookie[1], domain: "notavibe.dev", path: "/" }]);
     await ctx.addInitScript(([pre]) => {
       if (pre && !sessionStorage.getItem("__seeded")) { for (const [k, v] of Object.entries(pre)) localStorage.setItem(k, v); sessionStorage.setItem("__seeded", "1"); }
@@ -259,7 +273,7 @@ async function checkConsent(csp) {
     await ctx.route("https://eu.i.posthog.com/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
     await ctx.route("https://eu-assets.i.posthog.com/**", async (r) => {
       if (assets === "blocked") return r.abort();
-      await new Promise((res) => setTimeout(res, 3000));
+      if (assets === "slow") await new Promise((res) => setTimeout(res, 3000));
       return r.continue();
     });
     await ctx.route("https://notavibe.dev/**", (r) => {
@@ -267,11 +281,18 @@ async function checkConsent(csp) {
       const f = path.join(FRONT, decodeURIComponent(p));
       if (!f.startsWith(FRONT) || !fs.existsSync(f) || !fs.statSync(f).isFile()) return r.fulfill({ status: 404, body: "" });
       const type = TYPES[path.extname(f)] || "application/octet-stream";
-      return r.fulfill({ status: 200, body: fs.readFileSync(f), headers: { "content-type": type, ...(type.startsWith("text/html") ? { "content-security-policy": csp } : {}) } });
+      return r.fulfill({ status: 200, body: fs.readFileSync(f), headers: { "content-type": type, ...(type.startsWith("text/html") && p !== "/prototype.html" ? { "content-security-policy": csp } : {}) } });
+    });
+    const ph = []; // every request to PostHog: "host path events"
+    ctx.on("request", (r) => {
+      const u = new URL(r.url());
+      if (/(^|\.)posthog\.com$/.test(u.hostname)) ph.push(`${u.hostname}${u.pathname} ${r.method() === "POST" ? events(r) : ""}`.trim());
     });
     const page = await ctx.newPage();
-    await page.goto("https://notavibe.dev/" + hash, { waitUntil: "load" });
-    return { ctx, page };
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(`${e.message} ${(String(e.stack).match(/scripts\/[\w-]+\.js/) || [""])[0]}`));
+    await page.goto("https://notavibe.dev/" + file + hash, { waitUntil: "load" });
+    return { ctx, page, ph, errors };
   }
   const state = async (ctx, page) => ({
     decision: await page.evaluate((k) => localStorage.getItem(k), DECISION),
@@ -298,7 +319,7 @@ async function checkConsent(csp) {
         expect(st.banner === 1 && st.bannerAt !== null && st.bannerAt < 1500, `${tag} first visit: banner not shown within 1.5 s (at ${st.bannerAt} ms)`);
         expect(st.lsKeys.length === 0 && st.cookies.length === 0, `${tag} first visit: storage before any click: ${[...st.lsKeys, ...st.cookies].join(", ")}`);
         await page.getByRole("button", { name: choice }).click({ timeout: 5000 });
-        await wait(page, assets === "slow" ? 4000 : 500);
+        await wait(page, assets === "slow" ? 8000 : 500); // array.js is asked for at the click
         st = await state(ctx, page);
         expect(st.decision === (choice === "Accept" ? "1" : "0"), `${tag} ${choice}: decision key is ${st.decision}`);
         if (choice === "Decline") {
@@ -343,6 +364,72 @@ async function checkConsent(csp) {
         } finally { await ctx.close(); }
       });
     }
+    // The policy says nothing is sent until the visitor has chosen: PostHog's script loads only then.
+    const pageviews = (ph) => ph.filter((r) => r.includes("$pageview")).length;
+    const button = (page, name) => page.locator("#nv-consent button", { hasText: name });
+    await scenario("no choice", async () => {
+      const { ctx, page, ph, errors } = await visit({ assets: "open" });
+      try {
+        // Everything events.js listens to, while PostHog's script is missing.
+        await page.locator(".install-tab").last().click();
+        await page.locator(".copy-btn:visible").first().click();
+        await page.locator("#theme-btn").click();
+        await page.evaluate(() => {
+          document.querySelector(".hero-cta-row .btn").addEventListener("click", (e) => e.preventDefault());
+          document.querySelector(".hero-cta-row .btn").click();
+          document.getElementById("signup-form").dispatchEvent(new CustomEvent("nv:waitlist-joined"));
+        });
+        for (let i = 0; i < 10; i++) { await page.mouse.wheel(0, 900); await wait(page, 200); }
+        await wait(page, 15000);
+        expect(ph.length === 0, `no choice: ${ph.length} requests to PostHog: ${ph.join(", ")}`);
+        expect(errors.length === 0, `no choice: page errors: ${errors.join(", ")}`);
+      } finally { await ctx.close(); }
+    });
+    for (const file of ["", "prototype.html"]) for (const choice of ["Accept", "Decline"]) await scenario(`/${file} ${choice}`, async () => {
+      const { ctx, page, ph, errors } = await visit({ assets: "open", file });
+      const tag = `/${file} ${choice}`;
+      try {
+        await wait(page, 3000);
+        expect(ph.length === 0, `${tag}: requests to PostHog before the choice: ${ph.join(", ")}`);
+        await button(page, choice).dispatchEvent("click"); // prototype.html's password card lies over the banner
+        await wait(page, 5000);
+        expect(pageviews(ph) === 1, `${tag}: the visit was counted ${pageviews(ph)} times after the choice`);
+        expect((await page.locator("#nv-consent").count()) === 0, `${tag}: the banner came back`);
+        // Coming back: PostHog loads without a new choice.
+        ph.length = 0;
+        await page.reload({ waitUntil: "load" });
+        await wait(page, 4000);
+        expect(pageviews(ph) === 1, `${tag} then reload: the visit was counted ${pageviews(ph)} times`);
+        expect((await page.evaluate(() => window.__bannerAt)) === null, `${tag} then reload: a banner`);
+        const ours = errors.filter((e) => !file || /consent\.js|prototype-events\.js|posthog/i.test(e)); // prototype.html has React errors of its own here
+        expect(ours.length === 0, `${tag}: page errors: ${ours.join(", ")}`);
+        if (file) return;
+        // "Cookie choices" on a page where PostHog runs: what was captured before may still go out, then silence.
+        await page.locator('.footer-legal a[href="#consent"]').click();
+        await wait(page, 4000);
+        ph.length = 0;
+        await page.locator("#theme-btn").click();
+        await wait(page, 4000);
+        expect(ph.length === 0, `${tag}, "Cookie choices": requests to PostHog afterwards: ${ph.join(", ")}`);
+        await page.reload({ waitUntil: "load" });
+        await wait(page, 4000);
+        expect(ph.length === 0, `${tag}, "Cookie choices", reload: requests to PostHog without a choice: ${ph.join(", ")}`);
+        expect((await page.locator("#nv-consent").count()) === 1, `${tag}, "Cookie choices", reload: no banner`);
+      } finally { await ctx.close(); }
+    });
+    // Opening /#consent directly, as the policy tells visitors to: the old choice and its cookie go, nothing loads.
+    await scenario("/#consent after Accept", async () => {
+      const PH = JSON.stringify({ distinct_id: "x" });
+      const { ctx, page, ph } = await visit({ assets: "open", hash: "#consent", storage: { [DECISION]: "1", [PH_COOKIE]: PH }, cookie: [PH_COOKIE, encodeURIComponent(PH)] });
+      try {
+        await wait(page, 4000);
+        const st = await state(ctx, page);
+        const left = [...st.lsKeys, ...st.cookies].filter((k) => k.includes(TOKEN_KEY));
+        expect(st.banner === 1, "/#consent after Accept: no banner");
+        expect(left.length === 0, `/#consent after Accept: left ${left.join(", ")}`);
+        expect(ph.length === 0, `/#consent after Accept: requests to PostHog: ${ph.join(", ")}`);
+      } finally { await ctx.close(); }
+    });
     log(`consent banner timing, storage before/after each choice, no-flash, reopen paths, PostHog slow and blocked`);
   } finally {
     await teardown();
