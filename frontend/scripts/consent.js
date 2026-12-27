@@ -108,12 +108,10 @@
    * PostHog the visitor's IP address. So it runs only once a decision exists: at
    * page load for a visitor who decided earlier, otherwise from decide(). Before
    * that, posthog.capture does not exist and events.js skips its events. */
-  var started = false;
-  function load() {
+  var started = null; // the decision PostHog was started with on this page: "1", "0" or null
+  function load(decision) {
     if (started) return;
-    started = true;
-    // Events from after a withdrawn choice, queued by the snippet, are not for sending.
-    if (Array.isArray(window.posthog)) window.posthog.length = 0;
+    started = decision;
     posthog.init(TOKEN, {
       api_host: API_HOST,
       defaults: "2026-05-30",
@@ -122,9 +120,6 @@
       cookieless_mode: "on_reject",
       // Host-scope the cookie so it never reaches app./admin. (SPEC §10.4).
       cross_subdomain_cookie: false,
-      // Every event goes out at once. Batched, PostHog holds events back for about 3 s,
-      // and those captured just before "Cookie choices" would leave after it.
-      request_batching: false,
       // SCREEN RECORDING IS LOCKED OFF HERE, ON PURPOSE — and this line, not the
       // PostHog project setting, is what holds it.
       //
@@ -238,8 +233,11 @@
   }
 
   function decide(accepted) {
+    var decision = accepted ? "1" : "0";
+    // Another tab may have left something since this page loaded.
+    if (decisionStored() !== decision) forget(true);
     try {
-      load();
+      load(decision);
       // Until array.js has arrived these calls wait in the snippet's queue.
       if (accepted) posthog.opt_in_capturing();
       else posthog.opt_out_capturing();
@@ -247,64 +245,106 @@
     // PostHog writes this same key when array.js is loaded. Writing it here too keeps
     // the choice when array.js is slow or blocked; PostHog reads it on its next load.
     // It is written only after a click, never before.
-    try { localStorage.setItem(DECISION_KEY, accepted ? "1" : "0"); } catch (e) {}
+    try { localStorage.setItem(DECISION_KEY, decision); } catch (e) {}
     close();
   }
 
-  /* Forget the decision and what PostHog stored with it. PostHog removes its own
-   * when it is running; on a page where it was not loaded (a visitor who opens
-   * /#consent directly) nobody else would, so it is done here as well. */
-  function forget() {
-    if (Array.isArray(window.posthog)) {
-      // Chosen, but array.js has not arrived yet: when it does, it finds nothing to start.
-      window.posthog._i = [];
-      window.posthog.length = 0;
-      started = false;
-    } else {
-      try { posthog.clear_opt_in_out_capturing(); } catch (e) {}
+  /* Remove what PostHog keeps on this device: every cookie and storage entry with our
+   * token in its name. The decision itself goes only when `all` is set. */
+  function forget(all) {
+    function ours(name) {
+      return name.indexOf(TOKEN) !== -1 && (all || name.indexOf(DECISION_KEY) !== 0);
     }
-    var stored = "ph_" + TOKEN + "_posthog";
-    try {
-      [DECISION_KEY, DECISION_KEY + "_out_at", stored].forEach(function (k) { localStorage.removeItem(k); });
-    } catch (e) {}
-    [DECISION_KEY, stored].forEach(function (name) {
-      document.cookie = name + "=; path=/; max-age=0; secure; samesite=lax";
+    ["localStorage", "sessionStorage"].forEach(function (kind) {
+      try {
+        Object.keys(window[kind]).filter(ours).forEach(function (k) { window[kind].removeItem(k); });
+      } catch (e) {}
     });
+    document.cookie.split("; ").forEach(function (c) {
+      var name = c.split("=")[0];
+      if (ours(name)) document.cookie = name + "=; path=/; max-age=0; secure; samesite=lax";
+    });
+  }
+
+  /* Stop a running PostHog. Its script can't be unloaded, and it has no switch for what
+   * it still holds: events waiting to be sent, retries, scripts it is about to fetch. So
+   * the page forbids itself every further connection and script, which also covers what
+   * PostHog would send when a page is left, and then reloads without PostHog. The policy
+   * ends with this page view. */
+  function lock() {
+    var meta = document.createElement("meta");
+    meta.httpEquiv = "Content-Security-Policy";
+    meta.content = "connect-src 'none'; script-src 'none'";
+    document.head.appendChild(meta);
   }
 
   /* Re-opening the choice. Withdrawal has to be as easy as granting, so the
    * footer control and /privacy/'s section 4 both land here — from any page,
    * via the /#consent hash. The visitor is back to having made no choice.
    *
-   * If PostHog was already loaded on this page view, its script stays in memory
-   * (a script can't be unloaded), but it captures and sends nothing more. The link
-   * itself is not recorded (class ph-no-capture in index.html). From the next
-   * page view on, nothing is loaded until there is a new choice.
-   *
    * DO NOT put a "Cookie choices" link on prototype.html. That page is
    * HASH-ROUTED: its parseHash() reads the first path segment as a route name,
    * so `#consent` resolves to a screen that does not exist, and its
    * `hashchange` listener would navigate the app there. Nothing sets that hash
-   * on the prototype today — this file only ever READS location.hash, and the
-   * privacy policy links to the homepage — so there is no live bug. Adding a
-   * control that writes it would create one. Send prototype visitors to
-   * https://notavibe.dev/#consent instead, where no router competes. */
-  window.nvConsent = {
-    open: function () {
-      forget();
-      open();
-    },
-  };
+   * on the prototype today, and the privacy policy links to the homepage, so
+   * there is no live bug. Adding a control that writes it would create one.
+   * Send prototype visitors to https://notavibe.dev/#consent instead, where no
+   * router competes. */
+  function withdraw() {
+    if (started) {
+      lock();
+      try { posthog.clear_opt_in_out_capturing(); } catch (e) {}
+      // The script lives until the reload is through and could write once more.
+      window.addEventListener("pagehide", function () { forget(true); });
+    }
+    forget(true);
+    // The hash is a request, not a place: left in the address, it would drop the next
+    // choice on a reload, and a second click on the link would do nothing.
+    if (location.hash === "#consent") {
+      try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+    }
+    if (started) location.reload(); // comes back without a decision, so with the banner
+    else open();
+  }
+  window.nvConsent = { open: withdraw };
 
   window.addEventListener("hashchange", function () {
-    if (location.hash === "#consent") window.nvConsent.open();
+    if (location.hash === "#consent") withdraw();
+  });
+
+  /* THE CHOICE CAN CHANGE WHILE THIS PAGE IS NOT LOOKING: in another tab, or while the
+   * browser keeps this page in memory after the visitor went on (Back brings it to life
+   * again, PostHog included). Then PostHog here runs on a choice that no longer stands. */
+  function restart() {
+    if (decisionStored() === null) return withdraw();
+    lock();
+    location.reload();
+  }
+  window.addEventListener("storage", function (e) {
+    // key is null when all storage was cleared.
+    if (started && (e.key === null || (e.key === DECISION_KEY && e.newValue !== started))) restart();
+  });
+  // The decision and PostHog's random id: withdrawn and accepted again gives a new id.
+  function standing() {
+    var kept = document.cookie;
+    try { kept = decodeURIComponent(kept); } catch (e) {}
+    try { kept = (localStorage.getItem("ph_" + TOKEN + "_posthog") || "") + kept; } catch (e) {}
+    return decisionStored() + " " + (kept.match(/"distinct_id":"([^"]+)"/) || [])[1];
+  }
+  var left = null;
+  window.addEventListener("pagehide", function () { left = standing(); });
+  window.addEventListener("pageshow", function (e) {
+    if (e.persisted && started && standing() !== left) restart();
   });
 
   /* ON PAGE LOAD. /#consent asks for a new choice, so the old one is forgotten
    * and nothing is loaded. A visitor who decided earlier has PostHog's decision
    * key ("1" or "0") and gets PostHog, without a banner. Anyone else gets the
-   * banner and no PostHog. Reading the key stores nothing. */
-  if (location.hash === "#consent") window.nvConsent.open();
-  else if (decisionStored() === null) open();
-  else load();
+   * banner and no PostHog. Reading the key stores nothing. Without an Accept, an
+   * id a script of an earlier page view may have left behind goes as well. */
+  var decision = decisionStored();
+  if (decision !== "1") forget(false);
+  if (location.hash === "#consent") withdraw();
+  else if (decision === null) open();
+  else load(decision);
 })();

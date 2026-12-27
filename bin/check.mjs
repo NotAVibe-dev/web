@@ -17,6 +17,7 @@
 //             no request to PostHog before a choice, one counted visit after it, no banner
 //             flash for a decided visitor, the #consent and footer reopen paths, prototype.html,
 //             and the same with PostHog's script host blocked
+//   7. withdraw  after "Cookie choices" nothing goes to PostHog and no id stays, in any tab (bin/withdraw.mjs)
 // Exits 1 if any check fails.
 //
 // The CSP is read from the site container's nginx config (site/nginx/default.conf.template, the
@@ -35,6 +36,7 @@ import zlib from "node:zlib";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { checkWithdraw } from "./withdraw.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FRONT = path.join(ROOT, "frontend");
@@ -470,6 +472,7 @@ server = await serve(csp);
 try {
   await checkPages(`http://127.0.0.1:${server.address().port}`);
   if (TOKEN_KEY) await checkConsent(csp); else fail("consent", "no PostHog token found in scripts/consent.js");
+  if (TOKEN_KEY) await checkWithdraw({ csp, fail, log });
 } finally {
   await teardown();
 }
