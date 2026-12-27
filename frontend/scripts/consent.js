@@ -73,6 +73,17 @@
     return m ? m[1] : null;
   }
 
+  /* POSTHOG IS SWITCHED OFF until it loads only after the visitor has chosen (#129).
+   * No script, no banner, and no "Cookie choices" link, as there is nothing to choose.
+   * An earlier choice stays stored. To switch it on again, set this to false. */
+  var OFF = true;
+  if (OFF) {
+    window.nvConsent = { open: function () {} };
+    var link = document.querySelector('a[href="#consent"]');
+    if (link) link.style.display = link.previousElementSibling.style.display = "none";
+    return;
+  }
+
   /* LOCAL DEVELOPMENT IS NOT TRAFFIC. Without this, every `npx serve frontend`
    * session lands in the same project as real visitors and quietly inflates
    * it — and a banner nobody asked for interrupts every dev reload. Same host
