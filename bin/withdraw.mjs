@@ -429,12 +429,15 @@ export async function checkWithdraw({ csp, front = path.join(ROOT, "frontend"), 
     for (let t; (t = tests.shift());) {
       const bad = [], expect = (ok, msg) => { if (!ok) bad.push(msg); };
       let e;
+      t.tries = (t.tries || 0) + 1;
       try {
         e = await open(t.options);
         await t.fn(e, expect);
         if (e.seen.errors.length && t.options.noErrors !== false) bad.push(`page errors: ${e.seen.errors.join(", ")}`);
       } catch (x) { bad.push(String(x.message).split("\n")[0]); }
       finally { if (e) await e.close(); }
+      // Chrome doesn't always keep a page in memory with several browsers running: then the run says nothing.
+      if (t.tries < 3 && bad.some((b) => b.startsWith("Chrome did not keep"))) { tests.push(t); continue; }
       for (const b of bad) fail("withdraw", `${t.name}: ${b}`);
     }
   }));
