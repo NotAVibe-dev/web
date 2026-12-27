@@ -404,7 +404,7 @@ async function checkConsent(csp) {
         const ours = errors.filter((e) => !file || /consent\.js|prototype-events\.js|posthog/i.test(e)); // prototype.html has React errors of its own here
         expect(ours.length === 0, `${tag}: page errors: ${ours.join(", ")}`);
         if (file) return;
-        // "Cookie choices" on a page where PostHog runs: what was captured before may still go out, then silence.
+        // "Cookie choices" on a page where PostHog runs: silence.
         await page.locator('.footer-legal a[href="#consent"]').click();
         await wait(page, 4000);
         ph.length = 0;
@@ -415,6 +415,32 @@ async function checkConsent(csp) {
         await wait(page, 4000);
         expect(ph.length === 0, `${tag}, "Cookie choices", reload: requests to PostHog without a choice: ${ph.join(", ")}`);
         expect((await page.locator("#nv-consent").count()) === 1, `${tag}, "Cookie choices", reload: no banner`);
+      } finally { await ctx.close(); }
+    });
+    // Withdrawing takes effect at once: nothing may leave the browser after the click on "Cookie choices".
+    for (const [when, assets, before] of [["with PostHog running", "open", 3000], ["before PostHog's script arrives", "slow", 500]]) await scenario(`withdraw ${when}`, async () => {
+      const { ctx, page, ph, errors } = await visit({ assets });
+      const tag = `withdraw ${when}`;
+      try {
+        await button(page, "Accept").click();
+        await wait(page, before);
+        const early = ph.length;
+        expect(early > 0, `${tag}: Accept loaded nothing`);
+        // Three clicks in one go, as fast as a page can do them. The requests of the first two may still go out.
+        await page.evaluate(() => { document.querySelector(".copy-btn").click(); document.getElementById("theme-btn").click(); });
+        await wait(page, 50);
+        const sent = ph.length;
+        await page.locator('.footer-legal a[href="#consent"]').evaluate((a) => a.click());
+        await wait(page, 10000);
+        expect(ph.length === sent, `${tag}: requests to PostHog after the click: ${ph.slice(sent).join(", ")}`);
+        // Clicks without a choice are not kept for later either.
+        await page.locator("#theme-btn").click();
+        ph.length = 0;
+        await button(page, "Decline").click();
+        await wait(page, 7000);
+        expect(!ph.some((r) => /theme_toggled|install_command_copied/.test(r)), `${tag}, then Decline: sent events from before the choice: ${ph.join(", ")}`);
+        if (assets === "slow") expect(pageviews(ph) === 1, `${tag}, then Decline: the visit was counted ${pageviews(ph)} times`);
+        expect(errors.length === 0, `${tag}: page errors: ${errors.join(", ")}`);
       } finally { await ctx.close(); }
     });
     // Opening /#consent directly, as the policy tells visitors to: the old choice and its cookie go, nothing loads.

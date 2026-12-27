@@ -112,6 +112,8 @@
   function load() {
     if (started) return;
     started = true;
+    // Events from after a withdrawn choice, queued by the snippet, are not for sending.
+    if (Array.isArray(window.posthog)) window.posthog.length = 0;
     posthog.init(TOKEN, {
       api_host: API_HOST,
       defaults: "2026-05-30",
@@ -120,6 +122,9 @@
       cookieless_mode: "on_reject",
       // Host-scope the cookie so it never reaches app./admin. (SPEC §10.4).
       cross_subdomain_cookie: false,
+      // Every event goes out at once. Batched, PostHog holds events back for about 3 s,
+      // and those captured just before "Cookie choices" would leave after it.
+      request_batching: false,
       // SCREEN RECORDING IS LOCKED OFF HERE, ON PURPOSE — and this line, not the
       // PostHog project setting, is what holds it.
       //
@@ -250,7 +255,14 @@
    * when it is running; on a page where it was not loaded (a visitor who opens
    * /#consent directly) nobody else would, so it is done here as well. */
   function forget() {
-    try { posthog.clear_opt_in_out_capturing(); } catch (e) {}
+    if (Array.isArray(window.posthog)) {
+      // Chosen, but array.js has not arrived yet: when it does, it finds nothing to start.
+      window.posthog._i = [];
+      window.posthog.length = 0;
+      started = false;
+    } else {
+      try { posthog.clear_opt_in_out_capturing(); } catch (e) {}
+    }
     var stored = "ph_" + TOKEN + "_posthog";
     try {
       [DECISION_KEY, DECISION_KEY + "_out_at", stored].forEach(function (k) { localStorage.removeItem(k); });
@@ -265,8 +277,8 @@
    * via the /#consent hash. The visitor is back to having made no choice.
    *
    * If PostHog was already loaded on this page view, its script stays in memory
-   * (a script can't be unloaded) and captures nothing more; an event captured
-   * just before the reset can still go out with its last batch. From the next
+   * (a script can't be unloaded), but it captures and sends nothing more. The link
+   * itself is not recorded (class ph-no-capture in index.html). From the next
    * page view on, nothing is loaded until there is a new choice.
    *
    * DO NOT put a "Cookie choices" link on prototype.html. That page is
