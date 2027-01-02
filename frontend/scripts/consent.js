@@ -77,6 +77,7 @@
    * No script, no banner, and no "Cookie choices" link, as there is nothing to choose.
    * An earlier choice stays stored, unless the visitor withdraws it at /#consent, where the
    * privacy policy sends them: that deletes the choice and everything PostHog left here.
+   * Released again on 2027-01-02: the first release was cached under its new address with the old content.
    * To switch it on again, set this to false. */
   var OFF = true;
   if (OFF) {
