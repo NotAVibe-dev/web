@@ -349,6 +349,75 @@ async function checkConsent(csp) {
   }
 }
 
+// PostHog switched off in consent.js (var OFF = true): nothing goes there, nothing asks, all else works.
+async function checkOff(csp) {
+  const DECISION = "__ph_opt_in_out_" + TOKEN_KEY, PH = "ph_" + TOKEN_KEY + "_posthog";
+  const ID = JSON.stringify({ distinct_id: "earlier" });
+  browser = await chromium.launch({ channel: process.env.CHECK_CHANNEL || "chrome", handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
+  const visitors = {
+    "first visit": {},
+    "accepted earlier": { [DECISION]: "1", [PH]: ID },
+    "declined earlier": { [DECISION]: "0", [DECISION + "_out_at"]: "1798000000000" },
+  };
+  try {
+    for (const url of ["/", "/#consent", "/prototype.html", "/prototype", "/prototype.html#consent"]) for (const [who, storage] of Object.entries(visitors)) {
+      const tag = `${url}, ${who}`, expect = (ok, msg) => { if (!ok) fail("posthog off", `${tag}: ${msg}`); };
+      const ctx = await browser.newContext({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36" });
+      try {
+        await ctx.addInitScript((pre) => {
+          Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }); // PostHog ignores automated browsers
+          if (!sessionStorage.getItem("__seeded")) { for (const [k, v] of Object.entries(pre)) localStorage.setItem(k, v); sessionStorage.setItem("__seeded", "1"); }
+        }, storage);
+        if (storage[PH]) await ctx.addCookies([{ name: PH, value: encodeURIComponent(ID), domain: "notavibe.dev", path: "/" }]);
+        const ph = [], errors = [], joined = [];
+        ctx.on("request", (r) => { if (/(^|\.)posthog\.com$/.test(new URL(r.url()).hostname)) ph.push(r.url().split("?")[0]); });
+        await ctx.route("https://eu.i.posthog.com/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+        // A stand-in for Turnstile that lets everyone pass.
+        await ctx.route("https://challenges.cloudflare.com/**", (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: "window.turnstile={render:()=>'w',getResponse:()=>'token',reset(){}};nvTurnstileReady();" }));
+        await ctx.route("https://notavibe.dev/**", (r) => {
+          let p = new URL(r.request().url()).pathname;
+          if (p === "/waitlist") { joined.push(r.request().postData()); return r.fulfill({ status: 200, contentType: "application/json", body: "{}" }); }
+          if (p.endsWith("/")) p += "index.html"; if (p === "/prototype") p += ".html";
+          const f = path.join(FRONT, decodeURIComponent(p));
+          if (!f.startsWith(FRONT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: "" });
+          const type = TYPES[path.extname(f)] || "application/octet-stream";
+          return r.fulfill({ status: 200, body: fs.readFileSync(f), headers: { "content-type": type, ...(p === "/index.html" ? { "content-security-policy": csp } : {}) } });
+        });
+        const page = await ctx.newPage();
+        page.on("pageerror", (e) => { if (url[1] !== "p" || /consent\.js|events\.js|posthog/i.test(e.message + e.stack)) errors.push(e.message); }); // prototype.html has page errors of its own here
+        await page.goto("https://notavibe.dev" + url, { waitUntil: "load" });
+        const left = () => page.evaluate((t) => JSON.stringify([localStorage, sessionStorage].flatMap((s) => Object.entries(s)).filter(([k]) => k.includes(t)).sort()), TOKEN_KEY);
+        const gone = url.endsWith("#consent"), before = gone ? "[]" : JSON.stringify(Object.entries(storage).sort());
+        await page.waitForTimeout(1000);
+        expect(await page.locator("#nv-consent").count() === 0, "a cookie banner");
+        if (url[1] !== "p") {
+          expect(!(await page.locator("text=Cookie choices").first().isVisible()), 'the link "Cookie choices" is visible');
+          expect(await page.evaluate(() => /Privacy$/.test(document.querySelector(".footer-legal").innerText.trim())), "the footer does not end with Privacy");
+          await page.locator(".install-tab").last().click();
+          await page.locator(".copy-btn:visible").first().click();
+          await page.evaluate(() => { for (const b of document.querySelectorAll(".hero-cta-row .btn")) b.click(); });
+          await page.locator('#signup-form input[name="email"]').focus(); await page.waitForTimeout(300);
+          await page.locator('#signup-form input[name="email"]').fill("test@example.com");
+          await page.locator('#signup-form button[type="submit"]').click(); await page.waitForTimeout(500);
+          expect(joined.length === 1 && /on the list/.test(await page.locator("#signup-msg").innerText()), "the waitlist form did not go through");
+        }
+        for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 900); await page.waitForTimeout(150); }
+        await page.waitForTimeout(3000);
+        await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2000);
+        expect(ph.length === 0, `${ph.length} requests to PostHog: ${[...new Set(ph)].join(", ")}`);
+        const cookies = async () => (await ctx.cookies()).map((c) => c.name).join();
+        expect(await left() === before, `stored afterwards: ${await left()}`);
+        expect(await cookies() === (storage[PH] && !gone ? PH : ""), `cookies afterwards: ${await cookies() || "none"}`);
+        // Withdrawing on a page that is already open.
+        await page.evaluate(() => { location.hash = "#consent"; }); await page.waitForTimeout(300);
+        expect(await left() === "[]" && await cookies() === "", `after withdrawing: ${await left()} ${await cookies()}`);
+        expect(errors.length === 0, `page errors: ${errors.join(", ")}`);
+      } catch (e) { expect(false, String(e.message).split("\n")[0]); } finally { await ctx.close(); }
+    }
+    log("posthog off  no request, no banner, earlier choices kept until withdrawn, waitlist form works (5 addresses, 3 kinds of visitor)");
+  } finally { await teardown(); }
+}
+
 const csp = siteCsp();
 log(`csp    from ${path.relative(ROOT, CSP_SOURCE)}`);
 checkLinks();
@@ -356,7 +425,8 @@ await checkNu();
 server = await serve(csp);
 try {
   await checkPages(`http://127.0.0.1:${server.address().port}`);
-  if (TOKEN_KEY) await checkConsent(csp); else fail("consent", "no PostHog token found in scripts/consent.js");
+  if (/^  var OFF = true;$/m.test(fs.readFileSync(path.join(FRONT, "scripts/consent.js"), "utf8"))) await checkOff(csp);
+  else if (TOKEN_KEY) await checkConsent(csp); else fail("consent", "no PostHog token found in scripts/consent.js");
 } finally {
   await teardown();
 }

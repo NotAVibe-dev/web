@@ -73,6 +73,32 @@
     return m ? m[1] : null;
   }
 
+  /* POSTHOG IS SWITCHED OFF until it loads only after the visitor has chosen (#129).
+   * No script, no banner, and no "Cookie choices" link, as there is nothing to choose.
+   * An earlier choice stays stored, unless the visitor withdraws it at /#consent, where the
+   * privacy policy sends them: that deletes the choice and everything PostHog left here.
+   * To switch it on again, set this to false. */
+  var OFF = true;
+  if (OFF) {
+    window.nvConsent = { open: function () {} };
+    var link = document.querySelector('a[href="#consent"]');
+    if (link) link.style.display = link.previousElementSibling.style.display = "none";
+    var withdrawn = function () {
+      if (location.hash !== "#consent") return;
+      ["localStorage", "sessionStorage"].forEach(function (kind) {
+        try {
+          Object.keys(window[kind]).forEach(function (k) {
+            if (k.indexOf(TOKEN) !== -1) window[kind].removeItem(k);
+          });
+        } catch (e) {}
+      });
+      document.cookie = "ph_" + TOKEN + "_posthog=; path=/; max-age=0; secure; samesite=lax";
+    };
+    withdrawn();
+    window.addEventListener("hashchange", withdrawn);
+    return;
+  }
+
   /* LOCAL DEVELOPMENT IS NOT TRAFFIC. Without this, every `npx serve frontend`
    * session lands in the same project as real visitors and quietly inflates
    * it — and a banner nobody asked for interrupts every dev reload. Same host
